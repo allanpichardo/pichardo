@@ -6,9 +6,28 @@ const professional = process.env.PROFESSIONAL_URL ?? 'http://127.0.0.1:3001';
 
 test('artist homepage renders', async ({page}) => {
   await page.goto(artist);
-  await expect(page.getByRole('heading', {level: 1})).toHaveText(
-    'Allan Pichardo',
-  );
+  const canvas = page.getByRole('img', {name: /rotating sphere/});
+  await expect(canvas).toBeVisible();
+  await expect(canvas).toHaveAttribute('data-ready', 'true');
+  await expect(page.getByRole('heading')).toHaveCount(0);
+  await expect(page.getByRole('navigation')).toHaveCount(0);
+
+  for (const viewport of [
+    {width: 390, height: 844},
+    {width: 1280, height: 800},
+  ]) {
+    await page.setViewportSize(viewport);
+    await expect(canvas).toHaveJSProperty('clientWidth', viewport.width);
+    await expect(canvas).toHaveJSProperty('clientHeight', viewport.height);
+    await expect
+      .poll(() =>
+        page.evaluate(() => ({
+          width: document.documentElement.scrollWidth,
+          height: document.documentElement.scrollHeight,
+        })),
+      )
+      .toEqual(viewport);
+  }
 });
 
 test('professional homepage and MDX render', async ({page}) => {

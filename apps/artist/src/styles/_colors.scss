@@ -5,12 +5,13 @@
   --color-pink: #eb2f86;
   --color-navy: #211959;
   --color-white: #eee;
+  --color-black: #111;
 
   --color-background: var(--color-white);
-  --color-text: var(--color-navy);
-  --color-link: var(--color-purple);
-  --color-link-hover: var(--color-navy);
-  --color-focus: var(--color-purple);
+  --color-text: var(--color-black);
+  --color-link: var(--color-navy);
+  --color-link-hover: var(--color-purple);
+  --color-focus: var(--color-navy);
   --color-selection-background: var(--color-yellow);
   --color-selection-text: var(--color-navy);
 }
