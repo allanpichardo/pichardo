@@ -6,39 +6,37 @@ const artist = process.env.ARTIST_URL ?? 'http://127.0.0.1:3000';
 test('site navigation bar is static, transparent, and lays out brand left and menu button right', async ({
   page,
 }) => {
-  for (const route of ['/', '/styleguide']) {
-    await page.setViewportSize({width: 1280, height: 800});
-    await page.goto(`${artist}${route}`, {waitUntil: 'domcontentloaded'});
+  await page.setViewportSize({width: 1280, height: 800});
+  await page.goto(artist, {waitUntil: 'domcontentloaded'});
 
-    const header = page.locator('header.SiteNavigation');
-    await expect(header).toBeVisible();
+  const header = page.locator('header.SiteNavigation');
+  await expect(header).toBeVisible();
 
-    const brand = header.getByRole('link', {name: 'Allan Pichardo'});
-    const trigger = header.getByRole('button', {name: 'Open navigation menu'});
-    await expect(brand).toBeVisible();
-    await expect(trigger).toBeVisible();
+  const brand = header.getByRole('link', {name: 'Allan Pichardo'});
+  const trigger = header.getByRole('button', {name: 'Open navigation menu'});
+  await expect(brand).toBeVisible();
+  await expect(trigger).toBeVisible();
 
-    const layout = await header.evaluate((element) => {
-      const style = getComputedStyle(element);
-      const brandEl = element.querySelector('a');
-      const buttonEl = element.querySelector('button');
-      if (!brandEl || !buttonEl) throw new Error('Missing navigation controls');
-      const brandBox = brandEl.getBoundingClientRect();
-      const buttonBox = buttonEl.getBoundingClientRect();
-      return {
-        position: style.position,
-        backgroundColor: style.backgroundColor,
-        brandLeft: brandBox.left,
-        brandRight: brandBox.right,
-        buttonLeft: buttonBox.left,
-        buttonRight: buttonBox.right,
-      };
-    });
+  const layout = await header.evaluate((element) => {
+    const style = getComputedStyle(element);
+    const brandEl = element.querySelector('a');
+    const buttonEl = element.querySelector('button');
+    if (!brandEl || !buttonEl) throw new Error('Missing navigation controls');
+    const brandBox = brandEl.getBoundingClientRect();
+    const buttonBox = buttonEl.getBoundingClientRect();
+    return {
+      position: style.position,
+      backgroundColor: style.backgroundColor,
+      brandLeft: brandBox.left,
+      brandRight: brandBox.right,
+      buttonLeft: buttonBox.left,
+      buttonRight: buttonBox.right,
+    };
+  });
 
-    expect(layout.position).toBe('static');
-    expect(layout.backgroundColor).toBe('rgba(0, 0, 0, 0)');
-    expect(layout.brandRight).toBeLessThan(layout.buttonLeft);
-  }
+  expect(layout.position).toBe('static');
+  expect(layout.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+  expect(layout.brandRight).toBeLessThan(layout.buttonLeft);
 });
 
 test('slide-in menu covers full width on mobile and half width with dimmed backdrop on desktop', async ({
@@ -46,7 +44,7 @@ test('slide-in menu covers full width on mobile and half width with dimmed backd
 }) => {
   // Mobile viewport
   await page.setViewportSize({width: 390, height: 844});
-  await page.goto(`${artist}/styleguide`, {waitUntil: 'domcontentloaded'});
+  await page.goto(artist, {waitUntil: 'domcontentloaded'});
 
   const trigger = page.getByRole('button', {name: 'Open navigation menu'});
   await trigger.click();

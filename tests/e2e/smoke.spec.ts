@@ -92,11 +92,6 @@ test('artist homepage renders', async ({page, request}) => {
     await expect(canvas).toHaveAttribute('data-monochrome', 'false');
   }
 
-  await page.goto(`${artist}/styleguide`);
-  await expect(canvas).toBeVisible();
-  await expect(canvas).toHaveAttribute('data-ready', 'true');
-  await expect(canvas).toHaveAttribute('data-monochrome', 'true');
-
   await page
     .getByRole('banner')
     .getByRole('link', {name: 'Allan Pichardo'})

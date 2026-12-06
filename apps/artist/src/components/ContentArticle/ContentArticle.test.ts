@@ -1,17 +1,137 @@
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {expect, it} from 'vitest';
+import type {Event, Info, Media, Page, Post, Work} from '../../payload-types';
 import type {ContentEntry} from '../../seo/build-seo';
 import {ContentArticle} from './ContentArticle';
-import {Styleguide} from '../Styleguide/Styleguide';
-import {
-  allDayEvent,
-  samplePage,
-  samplePost,
-  sampleVideo,
-  sampleWork,
-  timedEvent,
-} from '../Styleguide/fixtures';
+
+const dates = {
+  createdAt: '2026-01-01T00:00:00Z',
+  updatedAt: '2026-01-01T00:00:00Z',
+};
+
+const sampleText = {
+  root: {
+    type: 'root',
+    version: 1,
+    direction: null,
+    format: '',
+    indent: 0,
+    children: [
+      {
+        type: 'paragraph',
+        version: 1,
+        direction: null,
+        format: '',
+        indent: 0,
+        children: [
+          {
+            type: 'text',
+            version: 1,
+            text: 'A study in repetition.',
+            format: 0,
+          },
+        ],
+      },
+    ],
+  },
+} satisfies NonNullable<Info['biography']>;
+
+const sampleImage = {
+  id: 1,
+  ...dates,
+  alt: 'A yellow circle and pink rectangle over a blue grid on navy.',
+  mediaKind: 'image',
+  url: '/api/media/file/study-01.webp',
+  width: 960,
+  height: 600,
+} satisfies Media;
+
+const sampleVideo = {
+  id: 3,
+  ...dates,
+  alt: 'A silent three-second study of a yellow square moving across a navy grid.',
+  mediaKind: 'video',
+  url: '/api/media/file/motion-study.mp4',
+  width: 640,
+  height: 400,
+  duration: 3,
+  video: {
+    mp4: {url: '/api/media/file/motion-study.mp4'},
+    poster: {url: '/api/media/file/study-01.webp'},
+    preview: {url: '/api/media/file/motion-study.gif'},
+  },
+} satisfies Media;
+
+const timedEvent = {
+  id: 1,
+  ...dates,
+  title: 'Listening room',
+  slug: 'sample-listening-room',
+  timingMode: 'timed',
+  startsAt: '2026-11-20T03:00:00Z',
+  endsAt: '2026-11-20T05:00:00Z',
+  timezone: 'America/Los_Angeles',
+  type: {id: 1, name: 'Performance', slug: 'performance', ...dates},
+  venue: 'Sample studio',
+  address: {street: '123 Example Street', city: 'Los Angeles', region: 'CA'},
+  eventURL: 'https://example.com/event',
+} satisfies Event;
+
+const allDayEvent = {
+  id: 2,
+  ...dates,
+  title: 'Open studio',
+  slug: 'sample-open-studio',
+  timingMode: 'allDay',
+  startsOn: '2026-11-21',
+  endsOn: '2026-11-22',
+  venue: 'Sample gallery',
+  description: sampleText,
+} satisfies Event;
+
+const sampleWork = {
+  id: 1,
+  ...dates,
+  title: 'Field notes',
+  slug: 'sample-field-notes',
+  summary: 'A sample description of a generative installation.',
+  heroMedia: sampleImage,
+  category: {id: 1, name: 'Installation', slug: 'installation', ...dates},
+  year: 2026,
+  medium: 'Software, projection, sound',
+  dimensions: 'Variable',
+  schemaTypes: ['CreativeWork'],
+  tags: [
+    {id: 1, name: 'Generative systems', slug: 'generative-systems', ...dates},
+    {id: 2, name: 'Sound', slug: 'sound', ...dates},
+  ],
+  content: [{blockType: 'text', text: sampleText}],
+} satisfies Work;
+
+const samplePost = {
+  id: 1,
+  ...dates,
+  title: 'Notes on repetition',
+  slug: 'sample-notes-on-repetition',
+  summary: 'A sample studio journal entry.',
+  publishedAt: '2026-11-15T00:00:00Z',
+  tags: [
+    {id: 1, name: 'Process', slug: 'process', ...dates},
+    {id: 2, name: 'Studio notes', slug: 'studio-notes', ...dates},
+  ],
+  content: [{blockType: 'text', text: sampleText}],
+} satisfies Post;
+
+const samplePage = {
+  id: 1,
+  ...dates,
+  title: 'About the studio',
+  slug: 'sample-about-the-studio',
+  summary: 'An example of a general content page.',
+  schemaType: 'AboutPage',
+  content: [{blockType: 'text', text: sampleText}],
+} satisfies Page;
 
 const entries = [
   {kind: 'works', doc: sampleWork},
@@ -21,15 +141,14 @@ const entries = [
   {kind: 'pages', doc: samplePage},
 ] satisfies ContentEntry[];
 
-it('previews the public article markup for every content type in the styleguide', () => {
-  const guide = renderToStaticMarkup(createElement(Styleguide));
+it('renders public article markup for every content type', () => {
   for (const entry of entries) {
     const rendered = renderToStaticMarkup(
       createElement(ContentArticle, {entry}),
     );
     const article = rendered.replace(/^(?:<link\b[^>]*\/>)+/, '');
     expect(article.startsWith('<article ')).toBe(true);
-    expect(guide).toContain(article);
+    expect(article).toContain(entry.doc.title);
   }
 });
 
@@ -86,7 +205,7 @@ it('renders looping muted video hero media when heroMedia is a video', () => {
   expect(html).toContain('autoPlay=""');
   expect(html).toContain('loop=""');
   expect(html).toContain('playsInline=""');
-  expect(html).toContain('src="/styleguide/motion-study.mp4"');
+  expect(html).toContain('src="/api/media/file/motion-study.mp4"');
   expect(html).toContain('data-aspect-ratio="16:9"');
 });
 

@@ -298,7 +298,6 @@ it('renders CPPN color and monochrome states and uses monochrome off the home ro
   expect(isMonochromeBackgroundPath('/blog/hello-world')).toBe(true);
   expect(isMonochromeBackgroundPath('/work/solar-field')).toBe(true);
   expect(isMonochromeBackgroundPath('/events/winter-show')).toBe(true);
-  expect(isMonochromeBackgroundPath('/styleguide')).toBe(true);
   expect(isMonochromeBackgroundPath(null)).toBe(true);
 });
 
