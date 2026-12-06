@@ -11,6 +11,7 @@ test('artist homepage renders', async ({page}) => {
   });
   await expect(canvas).toBeVisible();
   await expect(canvas).toHaveAttribute('data-ready', 'true');
+  await expect(canvas).toHaveAttribute('data-monochrome', 'false');
   const projects = page.getByRole('region', {name: 'Projects', exact: true});
   await expect(projects).toBeVisible();
   const filterGroup = projects.getByRole('group', {
@@ -65,6 +66,19 @@ test('artist homepage renders', async ({page}) => {
         }),
       );
   }
+
+  await page.goto(`${artist}/blog`);
+  await expect(canvas).toBeVisible();
+  await expect(canvas).toHaveAttribute('data-ready', 'true');
+  await expect(canvas).toHaveAttribute('data-monochrome', 'true');
+
+  await page
+    .getByRole('banner')
+    .getByRole('link', {name: 'Allan Pichardo'})
+    .click();
+  await expect(page).toHaveURL(`${artist}/`);
+  await expect(canvas).toHaveAttribute('data-ready', 'true');
+  await expect(canvas).toHaveAttribute('data-monochrome', 'false');
 });
 
 test('professional homepage and MDX render', async ({page}) => {

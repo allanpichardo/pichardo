@@ -52,6 +52,11 @@ function createNoiseTexture(data: Uint8Array, size: number) {
   return texture;
 }
 
+export interface CPPNSceneHandle {
+  setMonochrome: (monochrome: boolean) => void;
+  dispose: () => void;
+}
+
 export function createCPPNScene({
   canvas,
   onUnavailable,
@@ -60,7 +65,7 @@ export function createCPPNScene({
   canvas: HTMLCanvasElement;
   onUnavailable: () => void;
   config?: CPPNConfigOverrides;
-}) {
+}): CPPNSceneHandle {
   const config: CPPNConfig = resolveCPPNConfig(configOverrides);
   const network = createCPPNNetwork(config);
   const shaders = createCPPNShaders({
@@ -197,6 +202,14 @@ export function createCPPNScene({
 
   const observer = new ResizeObserver(resize);
 
+  function setMonochrome(monochrome: boolean) {
+    if (disposed) return;
+    const next = monochrome ? 1 : 0;
+    if (uniforms.uMonochrome.value === next) return;
+    uniforms.uMonochrome.value = next;
+    renderer.render(scene, camera);
+  }
+
   function dispose() {
     if (disposed) return;
     disposed = true;
@@ -230,5 +243,5 @@ export function createCPPNScene({
     throw error;
   }
 
-  return dispose;
+  return {setMonochrome, dispose};
 }

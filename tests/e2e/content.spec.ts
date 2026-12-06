@@ -208,6 +208,12 @@ test('CMS publishing, content blocks, blog URLs, Info metadata, and connected JS
       slug: `private-${suffix}`,
     });
     await page.goto(`${artist}/work/${work.slug}`);
+    const cppnCanvas = page.getByRole('img', {
+      name: /compositional pattern producing network/,
+    });
+    await expect(cppnCanvas).toBeVisible();
+    await expect(cppnCanvas).toHaveAttribute('data-ready', 'true');
+    await expect(cppnCanvas).toHaveAttribute('data-monochrome', 'true');
     await expect(page.getByRole('heading', {level: 1})).toHaveText(work.title);
     await expect(page.getByText('Rich text body', {exact: true})).toBeVisible();
     await expect(page.getByText('Single image caption')).toBeVisible();
@@ -251,6 +257,9 @@ test('CMS publishing, content blocks, blog URLs, Info metadata, and connected JS
       }),
     );
     await page.goto(`${artist}/blog/${post.slug}`);
+    await expect(cppnCanvas).toBeVisible();
+    await expect(cppnCanvas).toHaveAttribute('data-ready', 'true');
+    await expect(cppnCanvas).toHaveAttribute('data-monochrome', 'true');
     await expect(page.getByRole('heading', {level: 1})).toHaveText(post.title);
     await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
       'href',
@@ -284,6 +293,9 @@ test('CMS publishing, content blocks, blog URLs, Info metadata, and connected JS
       (await graphFrom(anonymous, `/${general.slug}`)).graph['@graph'],
     ).toContainEqual(expect.objectContaining({'@type': 'ContactPage'}));
     await page.goto(`${artist}/blog`);
+    await expect(cppnCanvas).toBeVisible();
+    await expect(cppnCanvas).toHaveAttribute('data-ready', 'true');
+    await expect(cppnCanvas).toHaveAttribute('data-monochrome', 'true');
     await expect(
       page.getByRole('link', {name: post.title, exact: true}),
     ).toHaveAttribute('href', `/blog/${post.slug}`);

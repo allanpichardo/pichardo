@@ -181,6 +181,11 @@ test('CMS Navigation global controls menu links and hides draft references', asy
 
     await page.setViewportSize({width: 1280, height: 800});
     await page.goto(artist, {waitUntil: 'domcontentloaded'});
+    const canvas = page.getByRole('img', {
+      name: /compositional pattern producing network/,
+    });
+    await expect(canvas).toHaveAttribute('data-ready', 'true');
+    await expect(canvas).toHaveAttribute('data-monochrome', 'false');
     await page.getByRole('button', {name: 'Open navigation menu'}).click();
 
     const nav = page.getByRole('navigation', {name: 'Main navigation'});
@@ -202,6 +207,8 @@ test('CMS Navigation global controls menu links and hides draft references', asy
     await expect(
       page.getByRole('dialog', {name: 'Site navigation'}),
     ).toBeHidden();
+    await expect(canvas).toHaveAttribute('data-ready', 'true');
+    await expect(canvas).toHaveAttribute('data-monochrome', 'true');
   } finally {
     await admin.post('/api/globals/navigation', {
       data: {items: originalNav.items ?? []},
