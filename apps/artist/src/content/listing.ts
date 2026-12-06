@@ -4,6 +4,37 @@ import {contentPath} from './urls';
 export type ContentCategory = 'work' | 'events' | 'writing';
 export type ContentFilter = 'all' | ContentCategory;
 
+export const contentFilterParam = 'filter';
+
+export function parseContentFilter(
+  value: string | readonly string[] | null | undefined,
+): ContentFilter {
+  const raw = typeof value === 'string' ? value : value?.[0];
+  const normalized = raw?.trim().toLowerCase();
+  if (
+    normalized === 'work' ||
+    normalized === 'events' ||
+    normalized === 'writing'
+  ) {
+    return normalized;
+  }
+  return 'all';
+}
+
+export function contentListHref(
+  filter: ContentFilter,
+  currentSearch?: string,
+): string {
+  const params = new URLSearchParams(currentSearch);
+  if (filter === 'all') {
+    params.delete(contentFilterParam);
+  } else {
+    params.set(contentFilterParam, filter);
+  }
+  const query = params.toString();
+  return query ? `/?${query}` : '/';
+}
+
 export interface ContentListItem {
   id: string;
   kind: ContentCategory;

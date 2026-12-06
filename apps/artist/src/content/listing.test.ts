@@ -1,10 +1,12 @@
 import {describe, expect, it} from 'vitest';
 import {
   buildContentList,
+  contentListHref,
   filterContentList,
   formatEventDetails,
   formatPostDetails,
   formatWorkDetails,
+  parseContentFilter,
 } from './listing';
 import type {EventType, PostTag, WorkCategory, WorkTag} from '../payload-types';
 
@@ -173,5 +175,21 @@ describe('buildContentList & filterContentList', () => {
     expect(filterContentList(items, 'writing').map((i) => i.title)).toEqual([
       'Notes on Grain',
     ]);
+  });
+
+  it('parses filter query parameters and builds clean home filter URLs', () => {
+    expect(parseContentFilter('work')).toBe('work');
+    expect(parseContentFilter(' Events ')).toBe('events');
+    expect(parseContentFilter('WRITING')).toBe('writing');
+    expect(parseContentFilter(['writing', 'work'])).toBe('writing');
+    expect(parseContentFilter('all')).toBe('all');
+    expect(parseContentFilter('unknown')).toBe('all');
+    expect(parseContentFilter(undefined)).toBe('all');
+    expect(parseContentFilter(null)).toBe('all');
+
+    expect(contentListHref('all')).toBe('/');
+    expect(contentListHref('work')).toBe('/?filter=work');
+    expect(contentListHref('events', '?utm=1')).toBe('/?utm=1&filter=events');
+    expect(contentListHref('all', '?utm=1&filter=writing')).toBe('/?utm=1');
   });
 });

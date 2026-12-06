@@ -18,6 +18,13 @@ const nextConfig: NextConfig = {
       },
     ]);
   },
+  redirects() {
+    return Promise.resolve([
+      {source: '/blog', destination: '/?filter=writing', permanent: true},
+      {source: '/work', destination: '/?filter=work', permanent: true},
+      {source: '/events', destination: '/?filter=events', permanent: true},
+    ]);
+  },
 };
 
 export default withPayload(nextConfig);

@@ -121,7 +121,7 @@ describe('SEO and connected graphs', () => {
     ).toEqual({'@id': `${origin}/work/a-work#entity`});
   });
 
-  it('uses Article and /blog consistently for metadata and listings', () => {
+  it('uses Article and /blog consistently for post metadata', () => {
     const result = buildSEO({info, origin, entry: {kind: 'posts', doc: post}});
     expect(result.metadata.alternates?.canonical).toBe(`${origin}/blog/a-post`);
     expect(
@@ -130,22 +130,6 @@ describe('SEO and connected graphs', () => {
       datePublished: post.publishedAt,
       url: `${origin}/blog/a-post`,
     });
-    const listing = buildSEO({
-      info,
-      origin,
-      entry: {kind: 'blog', posts: [post]},
-    });
-    expect(
-      listing.graph['@graph'].find((node) => node['@type'] === 'ItemList')
-        ?.itemListElement,
-    ).toEqual([
-      {
-        '@type': 'ListItem',
-        position: 1,
-        name: post.title,
-        url: `${origin}/blog/a-post`,
-      },
-    ]);
     expect(contentPath('posts', post.slug)).toBe('/blog/a-post');
   });
 

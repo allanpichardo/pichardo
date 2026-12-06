@@ -4,7 +4,7 @@ import path from 'node:path';
 const artist = process.env.ARTIST_URL ?? 'http://127.0.0.1:3000';
 const professional = process.env.PROFESSIONAL_URL ?? 'http://127.0.0.1:3001';
 
-test('artist homepage renders', async ({page}) => {
+test('artist homepage renders', async ({page, request}) => {
   await page.goto(artist);
   const canvas = page.getByRole('img', {
     name: /compositional pattern producing network/,
@@ -21,13 +21,18 @@ test('artist homepage renders', async ({page}) => {
   await expect(
     filterGroup.getByRole('button', {name: 'All', pressed: true}),
   ).toBeVisible();
-  for (const label of ['Work', 'Events', 'Writing']) {
+  for (const [label, filter] of [
+    ['Work', 'work'],
+    ['Events', 'events'],
+    ['Writing', 'writing'],
+  ] as const) {
     const button = filterGroup.getByRole('button', {
       name: label,
       pressed: false,
     });
     await expect(button).toBeVisible();
     await button.click();
+    await expect(page).toHaveURL(`${artist}/?filter=${filter}`);
     await expect(
       filterGroup.getByRole('button', {name: label, pressed: true}),
     ).toBeVisible();
@@ -36,6 +41,7 @@ test('artist homepage renders', async ({page}) => {
     ).toBeVisible();
   }
   await filterGroup.getByRole('button', {name: 'All'}).click();
+  await expect(page).toHaveURL(`${artist}/`);
   await expect(
     filterGroup.getByRole('button', {name: 'All', pressed: true}),
   ).toBeVisible();
@@ -67,7 +73,26 @@ test('artist homepage renders', async ({page}) => {
       );
   }
 
-  await page.goto(`${artist}/blog`);
+  for (const [route, filter, label] of [
+    ['/blog', 'writing', 'Writing'],
+    ['/work', 'work', 'Work'],
+    ['/events', 'events', 'Events'],
+  ] as const) {
+    const redirectResponse = await request.get(`${artist}${route}`, {
+      maxRedirects: 0,
+    });
+    expect(redirectResponse.status()).toBe(308);
+    expect(redirectResponse.headers()['location']).toBe(`/?filter=${filter}`);
+
+    await page.goto(`${artist}${route}`);
+    await expect(page).toHaveURL(`${artist}/?filter=${filter}`);
+    await expect(
+      filterGroup.getByRole('button', {name: label, pressed: true}),
+    ).toBeVisible();
+    await expect(canvas).toHaveAttribute('data-monochrome', 'false');
+  }
+
+  await page.goto(`${artist}/styleguide`);
   await expect(canvas).toBeVisible();
   await expect(canvas).toHaveAttribute('data-ready', 'true');
   await expect(canvas).toHaveAttribute('data-monochrome', 'true');
@@ -77,6 +102,9 @@ test('artist homepage renders', async ({page}) => {
     .getByRole('link', {name: 'Allan Pichardo'})
     .click();
   await expect(page).toHaveURL(`${artist}/`);
+  await expect(
+    filterGroup.getByRole('button', {name: 'All', pressed: true}),
+  ).toBeVisible();
   await expect(canvas).toHaveAttribute('data-ready', 'true');
   await expect(canvas).toHaveAttribute('data-monochrome', 'false');
 });

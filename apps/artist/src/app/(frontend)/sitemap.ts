@@ -15,9 +15,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }));
     }),
   );
-  return [
-    {url: new URL('/', origin).href},
-    {url: new URL('/blog', origin).href},
-    ...groups.flat(),
-  ];
+  return [{url: new URL('/', origin).href}, ...groups.flat()];
 }

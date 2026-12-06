@@ -32,7 +32,6 @@ export interface NavigationInput {
 
 export const defaultNavigationItems: NavigationItem[] = [
   {id: 'home', label: 'Home', href: '/', external: false, newTab: false},
-  {id: 'blog', label: 'Blog', href: '/blog', external: false, newTab: false},
 ];
 
 const targetError =

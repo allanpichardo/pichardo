@@ -293,16 +293,46 @@ test('CMS publishing, content blocks, blog URLs, Info metadata, and connected JS
       (await graphFrom(anonymous, `/${general.slug}`)).graph['@graph'],
     ).toContainEqual(expect.objectContaining({'@type': 'ContactPage'}));
     await page.goto(`${artist}/blog`);
+    await expect(page).toHaveURL(`${artist}/?filter=writing`);
     await expect(cppnCanvas).toBeVisible();
     await expect(cppnCanvas).toHaveAttribute('data-ready', 'true');
-    await expect(cppnCanvas).toHaveAttribute('data-monochrome', 'true');
+    await expect(cppnCanvas).toHaveAttribute('data-monochrome', 'false');
     await expect(
-      page.getByRole('link', {name: post.title, exact: true}),
-    ).toHaveAttribute('href', `/blog/${post.slug}`);
+      page.getByRole('button', {name: 'Writing', pressed: true}),
+    ).toBeVisible();
+    await expect(page.locator(`a[href="/blog/${post.slug}"]`)).toContainText(
+      post.title,
+    );
+    await expect(page.getByText(work.title)).toHaveCount(0);
+    await expect(page.getByText(event.title)).toHaveCount(0);
     await expect(page.getByText(draft.title)).toHaveCount(0);
+
+    await page.goto(`${artist}/work`);
+    await expect(page).toHaveURL(`${artist}/?filter=work`);
+    await expect(
+      page.getByRole('button', {name: 'Work', pressed: true}),
+    ).toBeVisible();
+    await expect(page.locator(`a[href="/work/${work.slug}"]`)).toContainText(
+      work.title,
+    );
+    await expect(page.getByText(post.title)).toHaveCount(0);
+    await expect(page.getByText(event.title)).toHaveCount(0);
+
+    await page.goto(`${artist}/events`);
+    await expect(page).toHaveURL(`${artist}/?filter=events`);
+    await expect(
+      page.getByRole('button', {name: 'Events', pressed: true}),
+    ).toBeVisible();
+    await expect(page.locator(`a[href="/events/${event.slug}"]`)).toContainText(
+      event.title,
+    );
+    await expect(page.getByText(work.title)).toHaveCount(0);
+    await expect(page.getByText(post.title)).toHaveCount(0);
+
     expect((await anonymous.get(`/blog/${draft.slug}`)).status()).toBe(404);
     const sitemap = await (await anonymous.get('/sitemap.xml')).text();
     expect(sitemap).toContain(`${artist}/blog/${post.slug}`);
+    expect(sitemap).not.toContain(`<loc>${artist}/blog</loc>`);
     expect(sitemap).not.toContain(draft.slug);
     const changed = await admin.post('/api/globals/info', {
       data: {description: 'Updated immediately'},

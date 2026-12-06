@@ -11,8 +11,7 @@ export type ContentEntry =
   | {kind: 'pages'; doc: Page};
 export type SEOEntry =
   | ContentEntry
-  | {kind: 'home'; items?: readonly {title: string; href: string}[]}
-  | {kind: 'blog'; posts: Post[]};
+  | {kind: 'home'; items?: readonly {title: string; href: string}[]};
 type JSONValue =
   | string
   | number
@@ -40,17 +39,9 @@ export function buildSEO({
   const name = info.displayName?.trim() || 'Allan Pichardo';
   const siteName = info.siteTitle?.trim() || name;
   const doc = 'doc' in entry ? entry.doc : undefined;
-  const path =
-    'doc' in entry
-      ? contentPath(entry.kind, entry.doc.slug)
-      : entry.kind === 'blog'
-        ? '/blog'
-        : '/';
+  const path = 'doc' in entry ? contentPath(entry.kind, entry.doc.slug) : '/';
   const url = new URL(path, origin).href;
-  const baseTitle =
-    doc?.seo?.title?.trim() ||
-    doc?.title ||
-    (entry.kind === 'blog' ? 'Blog' : siteName);
+  const baseTitle = doc?.seo?.title?.trim() || doc?.title || siteName;
   const title =
     entry.kind === 'home' ? baseTitle : `${baseTitle} | ${siteName}`;
   const description =
@@ -135,12 +126,7 @@ export function buildSEO({
       about: {'@id': personId},
     },
     {
-      '@type':
-        entry.kind === 'pages'
-          ? entry.doc.schemaType
-          : entry.kind === 'blog'
-            ? 'CollectionPage'
-            : 'WebPage',
+      '@type': entry.kind === 'pages' ? entry.doc.schemaType : 'WebPage',
       '@id': pageId,
       url,
       name: baseTitle,
@@ -246,21 +232,6 @@ export function buildSEO({
         position: index + 1,
         name: item.title,
         url: new URL(item.href, origin).href,
-      })),
-    });
-  }
-  if (entry.kind === 'blog') {
-    const listId = `${url}#posts`;
-    const pageNode = graph.find((node) => node['@id'] === pageId);
-    if (pageNode) pageNode.mainEntity = {'@id': listId};
-    graph.push({
-      '@id': listId,
-      '@type': 'ItemList',
-      itemListElement: entry.posts.map((post, index) => ({
-        '@type': 'ListItem',
-        position: index + 1,
-        name: post.title,
-        url: new URL(contentPath('posts', post.slug), origin).href,
       })),
     });
   }

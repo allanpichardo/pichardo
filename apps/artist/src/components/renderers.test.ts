@@ -241,6 +241,39 @@ it('renders ContentList filter toggles and rows for Work, Events, and Writing', 
     createElement(ContentList, {items: []}),
   );
   expect(emptyHTML).toContain('No entries yet.');
+
+  const prefilteredHTML = renderToStaticMarkup(
+    createElement(ContentList, {
+      items: [
+        {
+          id: 'work:1',
+          kind: 'work',
+          title: 'Solar Field',
+          href: '/work/solar-field',
+          details: 'Light & Code',
+          year: 2025,
+        },
+        {
+          id: 'writing:1',
+          kind: 'writing',
+          title: 'Untitled Study',
+          href: '/blog/untitled-study',
+          details: '',
+          year: null,
+        },
+      ],
+      initialFilter: 'writing',
+    }),
+  );
+  expect(prefilteredHTML).toContain('aria-pressed="false">All</button>');
+  expect(prefilteredHTML).toContain('aria-pressed="true">Writing</button>');
+  expect(prefilteredHTML).toContain('Untitled Study');
+  expect(prefilteredHTML).not.toContain('Solar Field');
+
+  const emptyWritingHTML = renderToStaticMarkup(
+    createElement(ContentList, {items: [], initialFilter: 'writing'}),
+  );
+  expect(emptyWritingHTML).toContain('No writing yet.');
 });
 
 it('renders CPPN color and monochrome states and uses monochrome off the home route', () => {

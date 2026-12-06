@@ -1,9 +1,13 @@
 'use client';
 
 import Link from 'next/link';
+import {useSearchParams} from 'next/navigation';
 import {useState} from 'react';
 import {
+  contentFilterParam,
+  contentListHref,
   filterContentList,
+  parseContentFilter,
   type ContentFilter,
   type ContentListItem,
 } from '../../content/listing';
@@ -23,9 +27,28 @@ const emptyMessages: Record<ContentFilter, string> = {
   writing: 'No writing yet.',
 };
 
-export function ContentList({items}: {items: readonly ContentListItem[]}) {
-  const [filter, setFilter] = useState<ContentFilter>('all');
+export function ContentList({
+  items,
+  initialFilter = 'all',
+}: {
+  items: readonly ContentListItem[];
+  initialFilter?: ContentFilter;
+}) {
+  const searchParams = useSearchParams();
+  const [fallbackFilter, setFallbackFilter] =
+    useState<ContentFilter>(initialFilter);
+  const filter = searchParams
+    ? parseContentFilter(searchParams.get(contentFilterParam))
+    : fallbackFilter;
   const visibleItems = filterContentList(items, filter);
+
+  function selectFilter(nextFilter: ContentFilter) {
+    setFallbackFilter(nextFilter);
+    if (typeof window !== 'undefined') {
+      const nextUrl = `${contentListHref(nextFilter, window.location.search)}${window.location.hash}`;
+      window.history.replaceState(null, '', nextUrl);
+    }
+  }
 
   return (
     <section
@@ -39,7 +62,7 @@ export function ContentList({items}: {items: readonly ContentListItem[]}) {
             type="button"
             className={styles.filterButton}
             aria-pressed={filter === option.value}
-            onClick={() => setFilter(option.value)}
+            onClick={() => selectFilter(option.value)}
           >
             {option.label}
           </button>
