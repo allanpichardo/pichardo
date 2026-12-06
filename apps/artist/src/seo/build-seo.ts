@@ -10,7 +10,7 @@ export type ContentEntry =
   | {kind: 'posts'; doc: Post}
   | {kind: 'pages'; doc: Page};
 export type SEOEntry =
-  ContentEntry | {kind: 'home'} | {kind: 'blog'; posts: Post[]};
+  ContentEntry | {kind: 'home'; works?: Work[]} | {kind: 'blog'; posts: Post[]};
 type JSONValue =
   | string
   | number
@@ -232,6 +232,19 @@ export function buildSEO({
                   : undefined,
             }
           : undefined,
+    });
+  }
+  if (entry.kind === 'home' && entry.works?.length) {
+    const listId = `${url}#works`;
+    graph.push({
+      '@id': listId,
+      '@type': 'ItemList',
+      itemListElement: entry.works.map((work, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        name: work.title,
+        url: new URL(contentPath('works', work.slug), origin).href,
+      })),
     });
   }
   if (entry.kind === 'blog') {

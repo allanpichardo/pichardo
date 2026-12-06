@@ -6,11 +6,20 @@ const professional = process.env.PROFESSIONAL_URL ?? 'http://127.0.0.1:3001';
 
 test('artist homepage renders', async ({page}) => {
   await page.goto(artist);
-  const canvas = page.getByRole('img', {name: /rotating sphere/});
+  const canvas = page.getByRole('img', {
+    name: /compositional pattern producing network/,
+  });
   await expect(canvas).toBeVisible();
   await expect(canvas).toHaveAttribute('data-ready', 'true');
-  await expect(page.getByRole('heading')).toHaveCount(0);
-  await expect(page.getByRole('navigation')).toHaveCount(0);
+  await expect(
+    page.getByRole('region', {name: 'Projects', exact: true}),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('banner').getByRole('link', {name: 'Allan Pichardo'}),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', {name: 'Open navigation menu'}),
+  ).toBeVisible();
 
   for (const viewport of [
     {width: 390, height: 844},
@@ -26,7 +35,11 @@ test('artist homepage renders', async ({page}) => {
           height: document.documentElement.scrollHeight,
         })),
       )
-      .toEqual(viewport);
+      .toEqual(
+        expect.objectContaining({
+          width: viewport.width,
+        }),
+      );
   }
 });
 

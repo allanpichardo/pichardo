@@ -13,9 +13,10 @@ partials with `@use`:
 - `_grid.scss` defines grid tokens and layout utilities.
 - `_vars.scss` defines shared component tokens, including `--media-border-radius`.
 
-Reset and typography rules use the `artist-site` body class. Navigation and main
-content spacing stay in `SiteLayout.module.scss`. For a new global concern, add
-a partial in `src/styles/` and load it once from `main.scss`. Keep component
+Reset and typography rules use the `artist-site` body class. Main content bottom
+spacing stays in `SiteLayout.module.scss`, while the top navigation bar and
+slide-in drawer live in `SiteNavigation.module.scss`. For a new global concern,
+add a partial in `src/styles/` and load it once from `main.scss`. Keep component
 styles in their colocated modules.
 
 ## Tokens
@@ -74,6 +75,16 @@ layout. Ascending minimum-width media queries add larger layouts. Upper-bound
 width queries, including `max-width` and equivalent range syntax, are disallowed.
 Other conditions, such as reduced motion, remain available. Artist Stylelint
 checks width queries in all Sass files, including global foundations.
+
+## Site navigation
+
+`SiteNavigation` renders as a static, transparent header (`u-container`) on
+every artist page, with the brand link (`Allan Pichardo`) on the left and a
+hamburger button on the right. Opening the menu slides a drawer in from the
+right edge with a black (`--color-black`) background and white (`--color-white`)
+text. Below `50rem` the drawer covers the full viewport width; at `50rem` and
+above it covers the right half of the viewport with a subtle dimmed clickable
+backdrop on the left. Menu links are managed in Payload's `Navigation` global.
 
 ## Media figures
 

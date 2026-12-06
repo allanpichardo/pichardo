@@ -20,6 +20,7 @@ import {
   PostTags,
 } from './collections/Taxonomies';
 import {Info} from './globals/Info';
+import {Navigation} from './globals/Navigation';
 
 const env = getEnvironment(process.env);
 const dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -44,7 +45,7 @@ export default buildConfig({
     EventTypes,
     PostTags,
   ],
-  globals: [Info],
+  globals: [Info, Navigation],
   editor: lexicalEditor({
     features: ({defaultFeatures}) => [
       ...defaultFeatures.filter(

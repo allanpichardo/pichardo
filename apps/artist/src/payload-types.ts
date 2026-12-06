@@ -109,9 +109,11 @@ export interface Config {
   fallbackLocale: null;
   globals: {
     info: Info;
+    navigation: Navigation;
   };
   globalsSelect: {
     info: InfoSelect<false> | InfoSelect<true>;
+    navigation: NavigationSelect<false> | NavigationSelect<true>;
   };
   locale: null;
   widgets: {
@@ -1452,6 +1454,44 @@ export interface Info {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "navigation".
+ */
+export interface Navigation {
+  id: number;
+  items?:
+    | {
+        label: string;
+        linkType: 'path' | 'reference';
+        /**
+         * Site path starting with / (for example /blog) or a full http(s) URL.
+         */
+        url?: string | null;
+        reference?:
+          | ({
+              relationTo: 'pages';
+              value: number | Page;
+            } | null)
+          | ({
+              relationTo: 'works';
+              value: number | Work;
+            } | null)
+          | ({
+              relationTo: 'events';
+              value: number | Event;
+            } | null)
+          | ({
+              relationTo: 'posts';
+              value: number | Post;
+            } | null);
+        newTab?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "info_select".
  */
 export interface InfoSelect<T extends boolean = true> {
@@ -1466,6 +1506,25 @@ export interface InfoSelect<T extends boolean = true> {
     | {
         label?: T;
         url?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "navigation_select".
+ */
+export interface NavigationSelect<T extends boolean = true> {
+  items?:
+    | T
+    | {
+        label?: T;
+        linkType?: T;
+        url?: T;
+        reference?: T;
+        newTab?: T;
         id?: T;
       };
   updatedAt?: T;

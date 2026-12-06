@@ -1,9 +1,14 @@
 'use client';
 
 import {useEffect, useRef, useState} from 'react';
+import type {ParticleSphereConfigOverrides} from './config';
 import styles from './ParticleSphere.module.scss';
 
-export function ParticleSphere() {
+export function ParticleSphere({
+  config,
+}: {
+  config?: ParticleSphereConfigOverrides;
+} = {}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'unavailable'>(
     'loading',
@@ -22,6 +27,7 @@ export function ParticleSphere() {
 
         dispose = createParticleSphere({
           canvas,
+          config,
           onUnavailable: () => setStatus('unavailable'),
         });
         setStatus('ready');
@@ -34,7 +40,7 @@ export function ParticleSphere() {
       active = false;
       dispose?.();
     };
-  }, []);
+  }, [config]);
 
   return (
     <main
@@ -45,7 +51,7 @@ export function ParticleSphere() {
       <canvas
         ref={canvasRef}
         role="img"
-        aria-label="A rotating sphere of colored circular particles that stretch toward the pointer."
+        aria-label="A rotating sphere of colored square particles leaving trails as they move and react to the pointer."
         data-ready={status === 'ready'}
         hidden={status === 'unavailable'}
       />

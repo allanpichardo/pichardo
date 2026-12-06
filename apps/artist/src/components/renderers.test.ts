@@ -4,6 +4,8 @@ import {expect, it} from 'vitest';
 import {ContentBlocks} from './ContentBlocks/ContentBlocks';
 import {FormattedText} from './FormattedText/FormattedText';
 import {MediaFigure} from './MediaFigure/MediaFigure';
+import {SiteNavigation} from './SiteNavigation/SiteNavigation';
+import {WorkList} from './WorkList/WorkList';
 import type {Media, Work} from '../payload-types';
 
 const dates = {
@@ -150,4 +152,88 @@ it('escapes rich text and rejects unsafe rich-text links', () => {
   expect(html).not.toContain('<script>');
   expect(html).not.toContain('javascript:');
   expect(html).toContain('&lt;script&gt;');
+});
+
+it('renders SiteNavigation brand, hamburger trigger, and slide-in drawer links', () => {
+  const html = renderToStaticMarkup(
+    createElement(SiteNavigation, {
+      items: [
+        {id: 'home', label: 'Home', href: '/', external: false, newTab: false},
+        {
+          id: 'blog',
+          label: 'Blog',
+          href: '/blog',
+          external: false,
+          newTab: false,
+        },
+        {
+          id: 'ext',
+          label: 'Instagram',
+          href: 'https://instagram.com/example',
+          external: true,
+          newTab: true,
+        },
+      ],
+    }),
+  );
+  expect(html).toContain('class="SiteNavigation');
+  expect(html).toContain('>Allan Pichardo</a>');
+  expect(html).toContain('aria-label="Open navigation menu"');
+  expect(html).toContain('aria-expanded="false"');
+  expect(html).toContain('role="dialog"');
+  expect(html).toContain('aria-label="Site navigation"');
+  expect(html).toContain('aria-label="Main navigation"');
+  expect(html).toContain('href="/blog"');
+  expect(html).toContain('target="_blank"');
+  expect(html).toContain('rel="noopener noreferrer"');
+});
+
+it('renders WorkList rows linking to /work/[slug] with medium, category, tags, and year', () => {
+  const html = renderToStaticMarkup(
+    createElement(WorkList, {
+      works: [
+        {
+          id: 1,
+          title: 'Solar Field',
+          slug: 'solar-field',
+          medium: 'Light & Code',
+          category: {
+            id: 10,
+            name: 'Installation',
+            slug: 'installation',
+            ...dates,
+          },
+          tags: [
+            {id: 20, name: 'Shaders', slug: 'shaders', ...dates},
+            {id: 21, name: 'Sound', slug: 'sound', ...dates},
+          ],
+          year: 2025,
+          ...dates,
+        },
+        {
+          id: 2,
+          title: 'Untitled Study',
+          slug: 'untitled-study',
+          medium: null,
+          category: null,
+          tags: [],
+          year: null,
+          ...dates,
+        },
+      ],
+    }),
+  );
+  expect(html).toContain('class="WorkList');
+  expect(html).toContain('aria-label="Projects"');
+  expect(html).toContain('href="/work/solar-field"');
+  expect(html).toContain('Solar Field');
+  expect(html).toContain('Light &amp; Code, Installation, Shaders, Sound');
+  expect(html).toContain('<time dateTime="2025"');
+  expect(html).toContain('>2025</time>');
+  expect(html).toContain('href="/work/untitled-study"');
+  expect(html).toContain('Untitled Study');
+  expect(html.match(/<time /g)).toHaveLength(1);
+
+  const emptyHTML = renderToStaticMarkup(createElement(WorkList, {works: []}));
+  expect(emptyHTML).toContain('No projects yet.');
 });

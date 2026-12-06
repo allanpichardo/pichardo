@@ -1,7 +1,10 @@
 import {
   BufferAttribute,
   BufferGeometry,
+  DoubleSide,
+  Group,
   Matrix4,
+  Mesh,
   OrthographicCamera,
   Points,
   Scene,
@@ -12,13 +15,22 @@ import {
   WebGLRenderer,
 } from 'three';
 import {ImprovedNoise} from 'three/addons/math/ImprovedNoise.js';
-import {fragmentShader, vertexShader} from './shaders';
+import {
+  resolveParticleSphereConfig,
+  type ParticleSphereConfig,
+  type ParticleSphereConfigOverrides,
+} from './config';
+import {createParticleSphereShaders} from './shaders';
+import {buildTrailAttributes, createTrailHistory} from './trails';
 
-const POSITION_NOISE_STRENGTH = 0.5025;
-const POSITION_NOISE_FREQUENCY = 18;
 const positionNoise = new ImprovedNoise();
 
-function spherePositions(count: number, noiseOffset: Vector3) {
+function spherePositions(
+  count: number,
+  noiseOffset: Vector3,
+  noiseStrength: number,
+  noiseFrequency: number,
+) {
   const positions = new Float32Array(count * 3);
   const goldenAngle = Math.PI * (3 - Math.sqrt(5));
 
@@ -28,49 +40,73 @@ function spherePositions(count: number, noiseOffset: Vector3) {
     const angle = index * goldenAngle;
     const x = Math.cos(angle) * radius;
     const z = Math.sin(angle) * radius;
-    const nx = x * POSITION_NOISE_FREQUENCY + noiseOffset.x;
-    const ny = y * POSITION_NOISE_FREQUENCY + noiseOffset.y;
-    const nz = z * POSITION_NOISE_FREQUENCY + noiseOffset.z;
+    const nx = x * noiseFrequency + noiseOffset.x;
+    const ny = y * noiseFrequency + noiseOffset.y;
+    const nz = z * noiseFrequency + noiseOffset.z;
     positions.set(
       [
-        x + positionNoise.noise(nx, ny, nz) * POSITION_NOISE_STRENGTH,
-        y +
-          positionNoise.noise(nx + 31, ny + 47, nz + 59) *
-            POSITION_NOISE_STRENGTH,
-        z +
-          positionNoise.noise(nx + 67, ny + 79, nz + 101) *
-            POSITION_NOISE_STRENGTH,
+        x + positionNoise.noise(nx, ny, nz) * noiseStrength,
+        y + positionNoise.noise(nx + 31, ny + 47, nz + 59) * noiseStrength,
+        z + positionNoise.noise(nx + 67, ny + 79, nz + 101) * noiseStrength,
       ],
       index * 3,
     );
   }
 
-  return new BufferAttribute(positions, 3);
+  return positions;
 }
 
 export function createParticleSphere({
   canvas,
   onUnavailable,
+  config: configOverrides,
 }: {
   canvas: HTMLCanvasElement;
   onUnavailable: () => void;
+  config?: ParticleSphereConfigOverrides;
 }) {
+  const config: ParticleSphereConfig =
+    resolveParticleSphereConfig(configOverrides);
+  const shaders = createParticleSphereShaders(config.trail.samples);
+
   const renderer = new WebGLRenderer({canvas, alpha: true, antialias: true});
   const scene = new Scene();
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 20);
   camera.position.z = 5;
 
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const trailHistory = createTrailHistory(
+    config.trail.samples,
+    config.trail.duration,
+  );
+  const currentState = new Vector4(0, 0, 0, 0);
+  trailHistory.seed(
+    currentState,
+    reducedMotion.matches ? 0 : config.motion.rotationSpeed,
+  );
+
   const geometry = new BufferGeometry();
+  const trailGeometry = new BufferGeometry();
   const noiseOffset = new Vector3(
     Math.random() * 256,
     Math.random() * 256,
     Math.random() * 256,
   );
-  const uniforms = {
-    uPointer: {value: new Vector3(0, 0, 0.7)},
-    uAttraction: {value: 0},
-    uPointSize: {value: 2.5},
-    uRotation: {value: 0},
+  const sharedUniforms = {
+    uTrailStates: {value: trailHistory.samples},
+    uPointerZ: {value: config.pointer.depthZ},
+    uPointerRadiusSq: {value: config.pointer.radiusSquared},
+    uPointerMaxPull: {value: config.pointer.maxPull},
+    uDifferentialExponent: {value: config.motion.differentialExponent},
+    uDifferentialFloor: {value: config.motion.differentialFloor},
+    uPointSize: {value: config.particles.size},
+    uResolution: {value: new Vector2(1, 1)},
+    uTrailTailTaper: {value: config.trail.tailTaper},
+    uTrailOpacity: {value: config.trail.opacity},
+    uTrailFadeExponent: {value: config.trail.fadeExponent},
+    uColorFloor: {value: config.shading.colorFloor},
+    uBackBrightness: {value: config.shading.backBrightness},
+    uBackOpacity: {value: config.shading.backOpacity},
     uWeights: {
       value: Array.from({length: 8}, (_, index) =>
         new Matrix4().fromArray(
@@ -94,30 +130,51 @@ export function createParticleSphere({
       ),
     },
   };
+  const trailMaterial = new ShaderMaterial({
+    vertexShader: shaders.trailVertexShader,
+    fragmentShader: shaders.trailFragmentShader,
+    uniforms: {...sharedUniforms},
+    transparent: true,
+    depthWrite: false,
+    side: DoubleSide,
+  });
   const material = new ShaderMaterial({
-    vertexShader,
-    fragmentShader,
-    uniforms,
+    vertexShader: shaders.vertexShader,
+    fragmentShader: shaders.fragmentShader,
+    uniforms: {...sharedUniforms},
     transparent: true,
     depthWrite: false,
   });
-  const particles = new Points(geometry, material);
-  particles.rotation.x = 0.15;
-  particles.frustumCulled = false;
-  scene.add(particles);
 
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const sphere = new Group();
+  sphere.rotation.x = config.particles.tiltX;
+
+  const trails = new Mesh(trailGeometry, trailMaterial);
+  trails.frustumCulled = false;
+  trails.renderOrder = 0;
+  sphere.add(trails);
+
+  const particles = new Points(geometry, material);
+  particles.frustumCulled = false;
+  particles.renderOrder = 1;
+  sphere.add(particles);
+
+  scene.add(sphere);
+
   const pointer = new Vector2();
-  const target = new Vector3(0, 0, 0.7);
+  const target = new Vector2(0, 0);
+  const smoothedPointer = new Vector2(0, 0);
+  let smoothedAttraction = 0;
+  let rotation = 0;
   let attraction = 0;
   let touchPointer: number | undefined;
   let frame: number | undefined;
-  let previousTime = performance.now();
+  let previousTime: number | undefined;
   let disposed = false;
   let count = 0;
 
   function projectPointer() {
-    target.set(pointer.x * camera.right, pointer.y * camera.top, 0.7);
+    target.set(pointer.x * camera.right, pointer.y * camera.top);
   }
 
   function resize() {
@@ -125,7 +182,7 @@ export function createParticleSphere({
     if (!width || !height) return;
 
     const shorter = Math.min(width, height);
-    const scale = shorter * 1.3;
+    const scale = shorter * config.particles.cameraScale;
     camera.left = -width / (2 * scale);
     camera.right = width / (2 * scale);
     camera.top = height / (2 * scale);
@@ -133,18 +190,45 @@ export function createParticleSphere({
     camera.updateProjectionMatrix();
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height, false);
-    uniforms.uPointSize.value = 2.5 * renderer.getPixelRatio();
+    sharedUniforms.uPointSize.value =
+      config.particles.size * renderer.getPixelRatio();
+    renderer.getDrawingBufferSize(sharedUniforms.uResolution.value);
+    sharedUniforms.uResolution.value.set(
+      Math.max(1, sharedUniforms.uResolution.value.x),
+      Math.max(1, sharedUniforms.uResolution.value.y),
+    );
 
     const nextCount = Math.min(
-      1200,
-      Math.max(1600, Math.round(12000 * (shorter / 800) ** 2)),
+      config.particles.maxCount,
+      Math.max(
+        config.particles.minCount,
+        Math.round(config.particles.densityBase * (shorter / 800) ** 2),
+      ),
     );
     if (nextCount !== count) {
-      geometry.dispose();
-      geometry.setAttribute(
-        'position',
-        spherePositions(nextCount, noiseOffset),
+      const positions = spherePositions(
+        nextCount,
+        noiseOffset,
+        config.particles.noiseStrength,
+        config.particles.noiseFrequency,
       );
+      geometry.dispose();
+      geometry.setAttribute('position', new BufferAttribute(positions, 3));
+
+      const trailAttributes = buildTrailAttributes(
+        positions,
+        config.trail.samples,
+      );
+      trailGeometry.dispose();
+      trailGeometry.setAttribute(
+        'position',
+        new BufferAttribute(trailAttributes.positions, 3),
+      );
+      trailGeometry.setAttribute(
+        'aTrail',
+        new BufferAttribute(trailAttributes.trail, 2),
+      );
+      trailGeometry.setIndex(new BufferAttribute(trailAttributes.indices, 1));
       count = nextCount;
     }
     projectPointer();
@@ -160,7 +244,7 @@ export function createParticleSphere({
       1 - ((event.clientY - bounds.top) / bounds.height) * 2,
     );
     projectPointer();
-    attraction = -1;
+    attraction = config.pointer.strength;
   }
 
   function pointerDown(event: PointerEvent) {
@@ -191,12 +275,26 @@ export function createParticleSphere({
   }
 
   function animate(time: number) {
-    const delta = Math.min((time - previousTime) / 1000, 0.05);
+    const delta =
+      previousTime === undefined
+        ? 0
+        : Math.max(0, Math.min((time - previousTime) / 1000, 0.05));
     previousTime = time;
-    if (!reducedMotion.matches) uniforms.uRotation.value += delta * 0.12;
-    uniforms.uPointer.value.lerp(target, 1 - Math.exp(-delta * 10));
-    uniforms.uAttraction.value +=
-      (attraction - uniforms.uAttraction.value) * (1 - Math.exp(-delta * 7));
+    if (!reducedMotion.matches) rotation += delta * config.motion.rotationSpeed;
+    smoothedPointer.lerp(
+      target,
+      1 - Math.exp(-delta * config.pointer.positionSmoothing),
+    );
+    smoothedAttraction +=
+      (attraction - smoothedAttraction) *
+      (1 - Math.exp(-delta * config.pointer.strengthSmoothing));
+    currentState.set(
+      smoothedPointer.x,
+      smoothedPointer.y,
+      smoothedAttraction,
+      rotation,
+    );
+    if (delta > 0) trailHistory.update(currentState, delta);
     renderer.render(scene, camera);
     frame = requestAnimationFrame(animate);
   }
@@ -205,7 +303,7 @@ export function createParticleSphere({
     stop();
     releasePointer();
     if (!document.hidden && !disposed) {
-      previousTime = performance.now();
+      previousTime = undefined;
       frame = requestAnimationFrame(animate);
     }
   }
@@ -234,7 +332,9 @@ export function createParticleSphere({
     canvas.removeEventListener('webglcontextlost', contextLost);
     releasePointer();
     geometry.dispose();
+    trailGeometry.dispose();
     material.dispose();
+    trailMaterial.dispose();
     renderer.dispose();
   }
 

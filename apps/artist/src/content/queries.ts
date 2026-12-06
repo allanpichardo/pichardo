@@ -11,6 +11,15 @@ export const getInfo = cache(async () => {
   return payload.findGlobal({slug: 'info', depth: 2, overrideAccess: false});
 });
 
+export const getNavigation = cache(async () => {
+  const payload = await publicPayload();
+  return payload.findGlobal({
+    slug: 'navigation',
+    depth: 1,
+    overrideAccess: false,
+  });
+});
+
 export const getPublished = cache(
   async <T extends ContentCollection>(collection: T) => {
     const payload = await publicPayload();

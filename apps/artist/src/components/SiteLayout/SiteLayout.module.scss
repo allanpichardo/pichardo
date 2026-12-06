@@ -1,8 +1,4 @@
 .SiteLayout {
-  nav {
-    padding-block: var(--space-s);
-  }
-
   main:not([data-fullscreen]) {
     padding-block-end: var(--space-xl);
   }

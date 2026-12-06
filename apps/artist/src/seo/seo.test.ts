@@ -234,6 +234,28 @@ describe('SEO and connected graphs', () => {
     expect(serialized).not.toContain('<');
     expect(JSON.parse(serialized)).toEqual(graph);
   });
+
+  it('emits a works ItemList on the home page when works are provided', () => {
+    const {graph} = buildSEO({
+      info,
+      origin,
+      entry: {kind: 'home', works: [work]},
+    });
+    expect(
+      graph['@graph'].find((node) => node['@id'] === `${origin}/#works`),
+    ).toEqual({
+      '@id': `${origin}/#works`,
+      '@type': 'ItemList',
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: work.title,
+          url: `${origin}/work/${work.slug}`,
+        },
+      ],
+    });
+  });
 });
 
 describe('external embeds', () => {
