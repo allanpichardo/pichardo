@@ -13,7 +13,7 @@ COMPOSE = docker compose --env-file "$$ENV_FILE" -f infra/compose.yaml
 	build build-artist build-professional check lint format format-check typecheck \
 	test test-integration test-e2e test-containers browsers generate bootstrap \
 	migrate migrate-create migrate-status prod-up prod-down prod-status prod-logs \
-	deploy backup restore
+	deploy deploy-artist backup restore
 
 help: ## List available commands. See README.md for environment setup.
 	@awk 'BEGIN {FS = ":.*## "; printf "Usage: make <target> [VARIABLE=value]\n\n"} /^[a-zA-Z][a-zA-Z0-9_-]*:.*## / {printf "  %-22s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -111,6 +111,9 @@ prod-logs: ## Follow production logs. Override APP=artist or APP=professional.
 
 deploy: ## Build and deploy APP=artist or professional at REVISION, default HEAD.
 	bash scripts/deploy.sh "$$APP" "$$REVISION" "$$ENV_FILE"
+
+deploy-artist: ## Pull, set up host/env if needed, bootstrap admin, and deploy artist.
+	bash scripts/deploy-artist.sh "$$ENV_FILE"
 
 backup: ## Back up production. Usage: make backup BACKUP_ROOT=/srv/backups/pichardo
 	bash scripts/backup.sh "$$ENV_FILE" "$$BACKUP_ROOT"
