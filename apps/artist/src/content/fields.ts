@@ -69,6 +69,16 @@ export function baseFields(isPage = false): Field[] {
     {name: 'title', type: 'text', required: true},
     contentSlug(isPage),
     {name: 'summary', type: 'textarea'},
+    {
+      name: 'heroMedia',
+      label: 'Hero media',
+      type: 'upload',
+      relationTo: 'media',
+      admin: {
+        description:
+          'Optional 16:9 image or muted looping video displayed in the page hero.',
+      },
+    },
     imageField('coverImage'),
   ];
 }

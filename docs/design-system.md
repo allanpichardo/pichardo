@@ -86,6 +86,17 @@ text. Below `50rem` the drawer covers the full viewport width; at `50rem` and
 above it covers the right half of the viewport with a subtle dimmed clickable
 backdrop on the left. Menu links are managed in Payload's `Navigation` global.
 
+## Page hero
+
+`Hero` renders at the top of content pages (works, posts, events, and general
+pages) and can be used on any page with a required `title` (`<h1>`). Above the
+heading, an optional eyebrow stacks categorical lines: year or event/publication
+date, medium (for works), and comma-separated category/type and tags. Below the
+heading, optional `heroMedia` renders in a full-width `16:9` frame with
+`--media-border-radius` as either a cover-cropped image or a muted, looping,
+autoplaying video (paused when `prefers-reduced-motion: reduce` is active).
+`coverImage` remains image-only for SEO and social cards.
+
 ## Media figures
 
 `MediaFigure` fills the available twelve-column content width below `50rem`.

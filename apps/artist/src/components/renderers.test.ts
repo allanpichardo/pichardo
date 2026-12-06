@@ -4,6 +4,7 @@ import {expect, it} from 'vitest';
 import {CPPN} from './CPPN/CPPN';
 import {ContentBlocks} from './ContentBlocks/ContentBlocks';
 import {FormattedText} from './FormattedText/FormattedText';
+import {Hero} from './Hero/Hero';
 import {MediaFigure} from './MediaFigure/MediaFigure';
 import {isMonochromeBackgroundPath} from './SiteLayout/SiteBackground';
 import {SiteNavigation} from './SiteNavigation/SiteNavigation';
@@ -299,4 +300,64 @@ it('renders CPPN color and monochrome states and uses monochrome off the home ro
   expect(isMonochromeBackgroundPath('/events/winter-show')).toBe(true);
   expect(isMonochromeBackgroundPath('/styleguide')).toBe(true);
   expect(isMonochromeBackgroundPath(null)).toBe(true);
+});
+
+it('renders Hero with required h1, optional eyebrow lines, and optional 16:9 image or muted looping video', () => {
+  const minimal = renderToStaticMarkup(
+    createElement(Hero, {title: 'Minimal page'}),
+  );
+  expect(minimal).toContain('class="Hero');
+  expect(minimal).toContain('<h1');
+  expect(minimal).toContain('Minimal page</h1>');
+  expect(minimal).not.toContain('<img');
+  expect(minimal).not.toContain('<video');
+
+  const withImage = renderToStaticMarkup(
+    createElement(Hero, {
+      title: 'Solar Field',
+      date: '2026',
+      medium: 'Software, light',
+      taxonomy: ['Installation', 'Shaders', 'installation', null, 'Sound'],
+      media: image,
+    }),
+  );
+  expect(withImage).toContain('2026');
+  expect(withImage).toContain('Software, light');
+  expect(withImage).toContain('Installation, Shaders, Sound');
+  expect(withImage).toContain('<img');
+  expect(withImage).toContain('src="/image.webp"');
+  expect(withImage).toContain('alt="An image"');
+  expect(withImage).toContain('data-aspect-ratio="16:9"');
+
+  const video: Media = {
+    id: 2,
+    alt: 'Looping work',
+    mediaKind: 'video',
+    url: '/loop.webm',
+    video: {
+      webm: {url: '/loop.webm'},
+      mp4: {url: '/loop.mp4'},
+      poster: {url: '/loop-poster.webp'},
+    },
+    ...dates,
+  };
+  const withVideo = renderToStaticMarkup(
+    createElement(Hero, {title: 'Motion study', media: video}),
+  );
+  expect(withVideo).toContain('<video');
+  expect(withVideo).toContain('autoPlay=""');
+  expect(withVideo).toContain('loop=""');
+  expect(withVideo).toContain('playsInline=""');
+  expect(withVideo).toContain('poster="/loop-poster.webp"');
+  expect(withVideo).toContain('src="/loop.webm"');
+  expect(withVideo).toContain('src="/loop.mp4"');
+  expect(withVideo).toContain('aria-label="Looping work"');
+  expect(withVideo).toContain('data-aspect-ratio="16:9"');
+  expect(withVideo).not.toContain('controls');
+
+  const withUnresolvedMedia = renderToStaticMarkup(
+    createElement(Hero, {title: 'Unresolved', media: 999}),
+  );
+  expect(withUnresolvedMedia).not.toContain('<img');
+  expect(withUnresolvedMedia).not.toContain('<video');
 });

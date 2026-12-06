@@ -455,10 +455,19 @@ describe('artist content model', () => {
         slug: `image-cover-${suffix}`,
         schemaTypes: ['CreativeWork'],
         coverImage: uploadedImage.id,
+        heroMedia: uploadedVideo.id,
         _status: 'published',
       },
     });
     cleanup.push(() => payload.delete({collection: 'works', id: work.id}));
+    expect(
+      typeof work.heroMedia === 'object' ? work.heroMedia?.id : work.heroMedia,
+    ).toBe(uploadedVideo.id);
+    await payload.update({
+      collection: 'works',
+      id: work.id,
+      data: {heroMedia: uploadedImage.id},
+    });
     await expect(
       payload.update({
         collection: 'works',

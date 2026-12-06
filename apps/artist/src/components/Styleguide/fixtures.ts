@@ -234,6 +234,7 @@ export const sampleWork = {
   title: 'Field notes',
   slug: 'sample-field-notes',
   summary: 'A sample description of a generative installation.',
+  heroMedia: sampleImage,
   category: {id: 1, name: 'Installation', slug: 'installation', ...dates},
   year: 2026,
   medium: 'Software, projection, sound',

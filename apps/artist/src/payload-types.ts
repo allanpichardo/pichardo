@@ -301,6 +301,10 @@ export interface Work {
   generateSlug?: boolean | null;
   slug: string;
   summary?: string | null;
+  /**
+   * Optional 16:9 image or muted looping video displayed in the page hero.
+   */
+  heroMedia?: (number | null) | Media;
   coverImage?: (number | null) | Media;
   category?: (number | null) | WorkCategory;
   tags?: (number | WorkTag)[] | null;
@@ -615,6 +619,10 @@ export interface Event {
   generateSlug?: boolean | null;
   slug: string;
   summary?: string | null;
+  /**
+   * Optional 16:9 image or muted looping video displayed in the page hero.
+   */
+  heroMedia?: (number | null) | Media;
   coverImage?: (number | null) | Media;
   type?: (number | null) | EventType;
   description?: {
@@ -694,6 +702,10 @@ export interface Post {
   generateSlug?: boolean | null;
   slug: string;
   summary?: string | null;
+  /**
+   * Optional 16:9 image or muted looping video displayed in the page hero.
+   */
+  heroMedia?: (number | null) | Media;
   coverImage?: (number | null) | Media;
   tags?: (number | PostTag)[] | null;
   publishedAt: string;
@@ -736,6 +748,10 @@ export interface Page {
   generateSlug?: boolean | null;
   slug: string;
   summary?: string | null;
+  /**
+   * Optional 16:9 image or muted looping video displayed in the page hero.
+   */
+  heroMedia?: (number | null) | Media;
   coverImage?: (number | null) | Media;
   content?: (TextBlock | MediaBlock | GalleryBlock | EmbedBlock)[] | null;
   seo?: {
@@ -1124,6 +1140,7 @@ export interface WorksSelect<T extends boolean = true> {
   generateSlug?: T;
   slug?: T;
   summary?: T;
+  heroMedia?: T;
   coverImage?: T;
   category?: T;
   tags?: T;
@@ -1205,6 +1222,7 @@ export interface EventsSelect<T extends boolean = true> {
   generateSlug?: T;
   slug?: T;
   summary?: T;
+  heroMedia?: T;
   coverImage?: T;
   type?: T;
   description?: T;
@@ -1245,6 +1263,7 @@ export interface PostsSelect<T extends boolean = true> {
   generateSlug?: T;
   slug?: T;
   summary?: T;
+  heroMedia?: T;
   coverImage?: T;
   tags?: T;
   publishedAt?: T;
@@ -1276,6 +1295,7 @@ export interface PagesSelect<T extends boolean = true> {
   generateSlug?: T;
   slug?: T;
   summary?: T;
+  heroMedia?: T;
   coverImage?: T;
   content?:
     | T

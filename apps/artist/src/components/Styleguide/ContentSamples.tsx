@@ -1,17 +1,18 @@
 import {Fragment} from 'react';
 import {ContentArticle} from '../ContentArticle/ContentArticle';
 import {ContentBlocks} from '../ContentBlocks/ContentBlocks';
+import {Hero} from '../Hero/Hero';
 import {WorkMetadata} from '../WorkMetadata/WorkMetadata';
-import {PostMetadata} from '../PostMetadata/PostMetadata';
-import {TagList} from '../TagList/TagList';
 import {
   allDayEvent,
   embeds,
   fallbackEmbed,
   gallery,
   mediaBlocks,
+  sampleImage,
   samplePage,
   samplePost,
+  sampleVideo,
   sampleWork,
   timedEvent,
 } from './fixtures';
@@ -42,6 +43,27 @@ export function ContentSamples() {
         </p>
       </header>
 
+      <h3>Hero / Image (16:9)</h3>
+      <Hero
+        title="Field notes"
+        date={<time dateTime="2026">2026</time>}
+        medium="Software, projection, sound"
+        taxonomy={['Installation', 'Generative systems', 'Sound']}
+        media={sampleImage}
+      />
+
+      <h3>Hero / Video (16:9 autoplay loop)</h3>
+      <Hero
+        title="Motion study"
+        date={<time dateTime="2026">2026</time>}
+        medium="Real-time shaders"
+        taxonomy={['Video', 'Generative systems']}
+        media={sampleVideo}
+      />
+
+      <h3>Hero / Text only</h3>
+      <Hero title="About the studio" />
+
       {mediaBlocks.map((block, index) => (
         <Fragment key={block.blockType + index}>
           <h3>{blockLabels[index]}</h3>
@@ -66,10 +88,6 @@ export function ContentSamples() {
 
       <h3>WorkMetadata</h3>
       <WorkMetadata work={sampleWork} />
-      <h3>PostMetadata</h3>
-      <PostMetadata publishedAt={samplePost.publishedAt} />
-      <h3>TagList</h3>
-      <TagList tags={sampleWork.tags} />
 
       <h3>Work article / ContentArticle</h3>
       <ContentArticle entry={{kind: 'works', doc: sampleWork}} />
