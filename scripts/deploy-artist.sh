@@ -45,14 +45,6 @@ set_env_var() {
   chmod 600 "$file"
 }
 
-run_root() {
-  if [[ ${EUID:-$(id -u)} -eq 0 ]]; then
-    "$@"
-  else
-    sudo "$@"
-  fi
-}
-
 for cmd in docker git openssl curl awk grep; do
   require_cmd "$cmd"
 done
@@ -109,17 +101,7 @@ if [[ -z "$media_host_dir" || "$media_host_dir" != /* ]]; then
   exit 1
 fi
 
-if [[ ! -d "$media_host_dir" ]]; then
-  echo "==> Creating media directory $media_host_dir (owner 1001:1001, mode 750)..."
-  run_root install -d -o 1001 -g 1001 -m 750 "$media_host_dir"
-else
-  owner=$(stat -c '%u:%g' "$media_host_dir" 2>/dev/null || stat -f '%u:%g' "$media_host_dir")
-  if [[ "$owner" != '1001:1001' ]]; then
-    echo "==> Fixing ownership on $media_host_dir (currently $owner, expected 1001:1001)..."
-    run_root chown 1001:1001 "$media_host_dir"
-    run_root chmod 750 "$media_host_dir"
-  fi
-fi
+mkdir -p -- "$media_host_dir"
 
 compose=(docker compose --env-file "$env_file" -f "$repo_dir/infra/compose.yaml")
 
@@ -128,11 +110,7 @@ existing_postgres=$("${compose[@]}" ps -aq postgres 2>/dev/null || true)
 
 if [[ -n "$existing_artist" && -n "$existing_postgres" && "${SKIP_BACKUP:-0}" != 1 ]]; then
   echo "==> Backing up existing artist database and media to $backup_root..."
-  if [[ ! -d "$backup_root" ]]; then
-    if ! mkdir -p -- "$backup_root" 2>/dev/null; then
-      run_root install -d -o "$(id -u)" -g "$(id -g)" -m 700 "$backup_root"
-    fi
-  fi
+  mkdir -p -- "$backup_root"
   bash "$repo_dir/scripts/backup.sh" "$env_file" "$backup_root"
 fi
 
@@ -141,11 +119,21 @@ set_env_var ARTIST_WORKER_IMAGE "pichardo-artist-tools:$revision" "$env_file"
 
 "${compose[@]}" config --quiet
 
-if [[ -z "$existing_artist" ]]; then
-  tooling_image="pichardo-artist-tools:$revision"
-  echo "==> Building artist tooling image for initial setup..."
-  docker build --file apps/artist/Dockerfile --target tooling --tag "$tooling_image" .
+tooling_image="pichardo-artist-tools:$revision"
+media_owner=$(stat -c '%u:%g' "$media_host_dir" 2>/dev/null || stat -f '%u:%g' "$media_host_dir")
 
+if [[ "$media_owner" != '1001:1001' || -z "$existing_artist" ]]; then
+  echo "==> Building artist tooling image..."
+  docker build --file apps/artist/Dockerfile --target tooling --tag "$tooling_image" .
+fi
+
+if [[ "$media_owner" != '1001:1001' ]]; then
+  echo "==> Setting ownership of $media_host_dir to 1001:1001 (mode 750) via container..."
+  ARTIST_IMAGE="$tooling_image" "${compose[@]}" run --rm --no-deps --user 0 --entrypoint sh artist \
+    -c 'chown 1001:1001 /app/media && chmod 750 /app/media'
+fi
+
+if [[ -z "$existing_artist" ]]; then
   echo '==> Starting PostgreSQL and applying initial migrations...'
   "${compose[@]}" up -d --wait postgres
   ARTIST_IMAGE="$tooling_image" "${compose[@]}" run --rm --no-deps artist pnpm payload migrate
