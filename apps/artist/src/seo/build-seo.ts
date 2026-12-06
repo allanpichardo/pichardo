@@ -10,7 +10,9 @@ export type ContentEntry =
   | {kind: 'posts'; doc: Post}
   | {kind: 'pages'; doc: Page};
 export type SEOEntry =
-  ContentEntry | {kind: 'home'; works?: Work[]} | {kind: 'blog'; posts: Post[]};
+  | ContentEntry
+  | {kind: 'home'; items?: readonly {title: string; href: string}[]}
+  | {kind: 'blog'; posts: Post[]};
 type JSONValue =
   | string
   | number
@@ -234,16 +236,16 @@ export function buildSEO({
           : undefined,
     });
   }
-  if (entry.kind === 'home' && entry.works?.length) {
-    const listId = `${url}#works`;
+  if (entry.kind === 'home' && entry.items?.length) {
+    const listId = `${url}#items`;
     graph.push({
       '@id': listId,
       '@type': 'ItemList',
-      itemListElement: entry.works.map((work, index) => ({
+      itemListElement: entry.items.map((item, index) => ({
         '@type': 'ListItem',
         position: index + 1,
-        name: work.title,
-        url: new URL(contentPath('works', work.slug), origin).href,
+        name: item.title,
+        url: new URL(item.href, origin).href,
       })),
     });
   }

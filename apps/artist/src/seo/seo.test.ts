@@ -235,16 +235,23 @@ describe('SEO and connected graphs', () => {
     expect(JSON.parse(serialized)).toEqual(graph);
   });
 
-  it('emits a works ItemList on the home page when works are provided', () => {
+  it('emits an ItemList on the home page when items are provided', () => {
     const {graph} = buildSEO({
       info,
       origin,
-      entry: {kind: 'home', works: [work]},
+      entry: {
+        kind: 'home',
+        items: [
+          {title: work.title, href: contentPath('works', work.slug)},
+          {title: event.title, href: contentPath('events', event.slug)},
+          {title: post.title, href: contentPath('posts', post.slug)},
+        ],
+      },
     });
     expect(
-      graph['@graph'].find((node) => node['@id'] === `${origin}/#works`),
+      graph['@graph'].find((node) => node['@id'] === `${origin}/#items`),
     ).toEqual({
-      '@id': `${origin}/#works`,
+      '@id': `${origin}/#items`,
       '@type': 'ItemList',
       itemListElement: [
         {
@@ -252,6 +259,18 @@ describe('SEO and connected graphs', () => {
           position: 1,
           name: work.title,
           url: `${origin}/work/${work.slug}`,
+        },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: event.title,
+          url: `${origin}/events/${event.slug}`,
+        },
+        {
+          '@type': 'ListItem',
+          position: 3,
+          name: post.title,
+          url: `${origin}/blog/${post.slug}`,
         },
       ],
     });

@@ -1,7 +1,44 @@
-.WorkList {
+.ContentList {
   margin-block-start: var(--space-m);
   font-size: var(--step--2);
   line-height: 1.4;
+
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2xs);
+    margin-block-end: var(--space-s);
+
+    .filterButton {
+      padding: var(--space-3xs) var(--space-2xs);
+      border: 1px dashed var(--color-text);
+      border-radius: 0.2rem;
+      background: transparent;
+      color: var(--color-text);
+      line-height: 1.2;
+      cursor: pointer;
+      transition:
+        background-color 150ms ease,
+        color 150ms ease,
+        border-color 150ms ease;
+
+      &:hover {
+        background-color: rgb(238 238 238 / 0.35);
+      }
+
+      &[aria-pressed='true'] {
+        border-style: solid;
+        border-color: var(--color-black);
+        background-color: var(--color-black);
+        color: var(--color-white);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        transition: none;
+      }
+    }
+  }
 
   .list {
     list-style: none;

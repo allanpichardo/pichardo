@@ -5,7 +5,7 @@ import {ContentBlocks} from './ContentBlocks/ContentBlocks';
 import {FormattedText} from './FormattedText/FormattedText';
 import {MediaFigure} from './MediaFigure/MediaFigure';
 import {SiteNavigation} from './SiteNavigation/SiteNavigation';
-import {WorkList} from './WorkList/WorkList';
+import {ContentList} from './ContentList/ContentList';
 import type {Media, Work} from '../payload-types';
 
 const dates = {
@@ -188,52 +188,55 @@ it('renders SiteNavigation brand, hamburger trigger, and slide-in drawer links',
   expect(html).toContain('rel="noopener noreferrer"');
 });
 
-it('renders WorkList rows linking to /work/[slug] with medium, category, tags, and year', () => {
+it('renders ContentList filter toggles and rows for Work, Events, and Writing', () => {
   const html = renderToStaticMarkup(
-    createElement(WorkList, {
-      works: [
+    createElement(ContentList, {
+      items: [
         {
-          id: 1,
+          id: 'work:1',
+          kind: 'work',
           title: 'Solar Field',
-          slug: 'solar-field',
-          medium: 'Light & Code',
-          category: {
-            id: 10,
-            name: 'Installation',
-            slug: 'installation',
-            ...dates,
-          },
-          tags: [
-            {id: 20, name: 'Shaders', slug: 'shaders', ...dates},
-            {id: 21, name: 'Sound', slug: 'sound', ...dates},
-          ],
+          href: '/work/solar-field',
+          details: 'Light & Code, Installation, Shaders',
           year: 2025,
-          ...dates,
         },
         {
-          id: 2,
+          id: 'events:1',
+          kind: 'events',
+          title: 'Winter Show',
+          href: '/events/winter-show',
+          details: 'Exhibition, Gallery, Los Angeles',
+          year: 2026,
+        },
+        {
+          id: 'writing:1',
+          kind: 'writing',
           title: 'Untitled Study',
-          slug: 'untitled-study',
-          medium: null,
-          category: null,
-          tags: [],
+          href: '/blog/untitled-study',
+          details: '',
           year: null,
-          ...dates,
         },
       ],
     }),
   );
-  expect(html).toContain('class="WorkList');
+  expect(html).toContain('class="ContentList');
   expect(html).toContain('aria-label="Projects"');
+  expect(html).toContain('aria-label="Filter projects"');
+  expect(html).toContain('aria-pressed="true">All</button>');
+  expect(html).toContain('aria-pressed="false">Work</button>');
+  expect(html).toContain('aria-pressed="false">Events</button>');
+  expect(html).toContain('aria-pressed="false">Writing</button>');
   expect(html).toContain('href="/work/solar-field"');
   expect(html).toContain('Solar Field');
-  expect(html).toContain('Light &amp; Code, Installation, Shaders, Sound');
+  expect(html).toContain('Light &amp; Code, Installation, Shaders');
+  expect(html).toContain('href="/events/winter-show"');
+  expect(html).toContain('href="/blog/untitled-study"');
   expect(html).toContain('<time dateTime="2025"');
-  expect(html).toContain('>2025</time>');
-  expect(html).toContain('href="/work/untitled-study"');
-  expect(html).toContain('Untitled Study');
-  expect(html.match(/<time /g)).toHaveLength(1);
+  expect(html).toContain('<time dateTime="2026"');
+  expect(html.match(/<time /g)).toHaveLength(2);
 
-  const emptyHTML = renderToStaticMarkup(createElement(WorkList, {works: []}));
-  expect(emptyHTML).toContain('No projects yet.');
+  const emptyHTML = renderToStaticMarkup(
+    createElement(ContentList, {items: []}),
+  );
+  expect(emptyHTML).toContain('No entries yet.');
 });

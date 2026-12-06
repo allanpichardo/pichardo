@@ -11,8 +11,32 @@ test('artist homepage renders', async ({page}) => {
   });
   await expect(canvas).toBeVisible();
   await expect(canvas).toHaveAttribute('data-ready', 'true');
+  const projects = page.getByRole('region', {name: 'Projects', exact: true});
+  await expect(projects).toBeVisible();
+  const filterGroup = projects.getByRole('group', {
+    name: 'Filter projects',
+    exact: true,
+  });
   await expect(
-    page.getByRole('region', {name: 'Projects', exact: true}),
+    filterGroup.getByRole('button', {name: 'All', pressed: true}),
+  ).toBeVisible();
+  for (const label of ['Work', 'Events', 'Writing']) {
+    const button = filterGroup.getByRole('button', {
+      name: label,
+      pressed: false,
+    });
+    await expect(button).toBeVisible();
+    await button.click();
+    await expect(
+      filterGroup.getByRole('button', {name: label, pressed: true}),
+    ).toBeVisible();
+    await expect(
+      filterGroup.getByRole('button', {name: 'All', pressed: false}),
+    ).toBeVisible();
+  }
+  await filterGroup.getByRole('button', {name: 'All'}).click();
+  await expect(
+    filterGroup.getByRole('button', {name: 'All', pressed: true}),
   ).toBeVisible();
   await expect(
     page.getByRole('banner').getByRole('link', {name: 'Allan Pichardo'}),
