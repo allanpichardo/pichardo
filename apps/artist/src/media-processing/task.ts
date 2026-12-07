@@ -80,6 +80,20 @@ export async function processMedia(
     claimed = true;
   });
   if (!claimed) return;
+  const startedAt = Date.now();
+  const logContext = {
+    mediaId: generation.mediaId,
+    generation: generation.generation,
+    kind: generation.kind,
+  };
+  payload.logger.info(
+    {
+      ...logContext,
+      sourceName: generation.sourceName,
+      sourceBytes: generation.sourceBytes,
+    },
+    'Media processing started',
+  );
   await mkdir(work, {recursive: true});
   try {
     const source = path.join(paths.originals, generation.sourceKey);
@@ -91,7 +105,17 @@ export async function processMedia(
             generation.generation,
             generation.sourceMimeType,
           )
-        : await videoRenditions(source, work, generation.generation);
+        : await videoRenditions(
+            source,
+            work,
+            generation.generation,
+            (event) => {
+              payload.logger.info(
+                {...logContext, ...event},
+                `Video ${event.stage} ${event.status}`,
+              );
+            },
+          );
     artifacts = output.artifacts;
     for (const artifact of artifacts) {
       await syncFile(path.join(work, artifact.filename));
@@ -174,12 +198,21 @@ export async function processMedia(
       });
       published = true;
     });
+    const elapsedSeconds = Number(((Date.now() - startedAt) / 1000).toFixed(1));
+    payload.logger.info(
+      {
+        ...logContext,
+        elapsedSeconds,
+        artifacts: artifacts.length,
+      },
+      published ? 'Media processing complete' : 'Media processing superseded',
+    );
   } catch (error) {
     payload.logger.error(
       {
         err: error,
-        mediaId: generation.mediaId,
-        generation: generation.generation,
+        ...logContext,
+        elapsedSeconds: Number(((Date.now() - startedAt) / 1000).toFixed(1)),
       },
       'Media processing failed',
     );

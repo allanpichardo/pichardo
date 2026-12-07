@@ -76,23 +76,95 @@ export function previewSegments(duration: number) {
     duration: 2,
   }));
 }
-const ffmpeg = (args: string[]) =>
-  runProcess('ffmpeg', [
-    '-hide_banner',
-    '-loglevel',
-    'error',
-    '-nostdin',
-    '-y',
-    '-protocol_whitelist',
-    'file,pipe',
-    ...args,
-  ]);
+export interface VideoProgressEvent {
+  stage: 'probe' | 'webm' | 'mp4' | 'poster' | 'preview';
+  status: 'started' | 'progress' | 'completed';
+  elapsedSeconds?: number;
+  percent?: number;
+  speed?: string;
+  bytes?: number;
+  width?: number;
+  height?: number;
+  durationSeconds?: number;
+  codec?: string;
+}
+export type VideoProgressReporter = (event: VideoProgressEvent) => void;
+function elapsedSeconds(startedAt: number) {
+  return Number(((Date.now() - startedAt) / 1000).toFixed(1));
+}
+export function createProgressParser(
+  durationSeconds: number,
+  onProgress: (update: {percent: number; speed?: string}) => void,
+  intervalMs = 10_000,
+  now: () => number = Date.now,
+) {
+  let outTimeUs: number | undefined;
+  let speed: string | undefined;
+  let lastReport = now();
+  return (line: string) => {
+    const separator = line.indexOf('=');
+    if (separator < 1) return;
+    const key = line.slice(0, separator).trim();
+    const value = line.slice(separator + 1).trim();
+    if (key === 'out_time_us' || key === 'out_time_ms') {
+      const parsed = Number(value);
+      if (Number.isFinite(parsed) && parsed >= 0) outTimeUs = parsed;
+    } else if (key === 'speed' && value && value !== 'N/A') {
+      speed = value;
+    } else if (key === 'progress') {
+      if (
+        value === 'continue' &&
+        now() - lastReport >= intervalMs &&
+        outTimeUs !== undefined &&
+        durationSeconds > 0
+      ) {
+        const percent = Math.min(
+          99,
+          Math.max(
+            0,
+            Math.round((outTimeUs / 1_000_000 / durationSeconds) * 100),
+          ),
+        );
+        onProgress({percent, ...(speed ? {speed} : {})});
+        lastReport = now();
+      }
+      outTimeUs = undefined;
+      speed = undefined;
+    }
+  };
+}
+const ffmpeg = (args: string[], onStdoutLine?: (line: string) => void) =>
+  runProcess(
+    'ffmpeg',
+    [
+      '-hide_banner',
+      '-loglevel',
+      'error',
+      '-nostdin',
+      '-y',
+      ...(onStdoutLine ? ['-progress', 'pipe:1', '-nostats'] : []),
+      '-protocol_whitelist',
+      'file,pipe',
+      ...args,
+    ],
+    undefined,
+    onStdoutLine,
+  );
 export async function videoRenditions(
   source: string,
   directory: string,
   generation: string,
+  onProgress?: VideoProgressReporter,
 ): Promise<Renditions> {
   const input = await probeVideo(source);
+  onProgress?.({
+    stage: 'probe',
+    status: 'completed',
+    width: input.width,
+    height: input.height,
+    durationSeconds: Number(input.duration.toFixed(1)),
+    codec: input.codec,
+  });
   const fps = Math.min(30, input.fps);
   const scale = `scale=w='min(1920,iw)':h='min(1080,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1,fps=${fps}`;
   const webm = `${generation}-primary.webm`;
@@ -111,44 +183,84 @@ export async function videoRenditions(
     '-sn',
     '-dn',
   ];
-  await ffmpeg([
-    ...common,
-    '-c:v',
-    'libsvtav1',
-    '-crf',
-    '30',
-    '-preset',
-    '6',
-    '-svtav1-params',
-    'lp=2',
-    '-pix_fmt',
-    'yuv420p',
-    '-c:a',
-    'libopus',
-    '-b:a',
-    '128k',
-    path.join(directory, webm),
-  ]);
-  await ffmpeg([
-    ...common,
-    '-c:v',
-    'libx264',
-    '-crf',
-    '23',
-    '-preset',
-    'medium',
-    '-threads',
-    '2',
-    '-pix_fmt',
-    'yuv420p',
-    '-c:a',
-    'aac',
-    '-b:a',
-    '128k',
-    '-movflags',
-    '+faststart',
-    path.join(directory, mp4),
-  ]);
+  const webmStart = Date.now();
+  onProgress?.({stage: 'webm', status: 'started'});
+  await ffmpeg(
+    [
+      ...common,
+      '-c:v',
+      'libsvtav1',
+      '-crf',
+      '30',
+      '-preset',
+      '8',
+      '-svtav1-params',
+      'lp=2',
+      '-pix_fmt',
+      'yuv420p',
+      '-c:a',
+      'libopus',
+      '-b:a',
+      '128k',
+      path.join(directory, webm),
+    ],
+    onProgress
+      ? createProgressParser(input.duration, (update) => {
+          onProgress({
+            stage: 'webm',
+            status: 'progress',
+            elapsedSeconds: elapsedSeconds(webmStart),
+            ...update,
+          });
+        })
+      : undefined,
+  );
+  onProgress?.({
+    stage: 'webm',
+    status: 'completed',
+    elapsedSeconds: elapsedSeconds(webmStart),
+    bytes: (await stat(path.join(directory, webm))).size,
+  });
+  const mp4Start = Date.now();
+  onProgress?.({stage: 'mp4', status: 'started'});
+  await ffmpeg(
+    [
+      ...common,
+      '-c:v',
+      'libx264',
+      '-crf',
+      '23',
+      '-preset',
+      'medium',
+      '-threads',
+      '2',
+      '-pix_fmt',
+      'yuv420p',
+      '-c:a',
+      'aac',
+      '-b:a',
+      '128k',
+      '-movflags',
+      '+faststart',
+      path.join(directory, mp4),
+    ],
+    onProgress
+      ? createProgressParser(input.duration, (update) => {
+          onProgress({
+            stage: 'mp4',
+            status: 'progress',
+            elapsedSeconds: elapsedSeconds(mp4Start),
+            ...update,
+          });
+        })
+      : undefined,
+  );
+  onProgress?.({
+    stage: 'mp4',
+    status: 'completed',
+    elapsedSeconds: elapsedSeconds(mp4Start),
+    bytes: (await stat(path.join(directory, mp4))).size,
+  });
   const artifacts: Artifact[] = [];
   for (const output of [
     {filename: webm, role: 'primary', mimeType: 'video/webm', codec: 'av1'},
@@ -180,6 +292,7 @@ export async function videoRenditions(
     });
   }
   const poster = `${generation}-poster.webp`;
+  const posterStart = Date.now();
   await ffmpeg([
     '-ss',
     String(Math.min(input.duration / 2, input.duration - 0.01)),
@@ -198,15 +311,24 @@ export async function videoRenditions(
     path.join(directory, poster),
   ]);
   const posterMeta = await sharp(path.join(directory, poster)).metadata();
+  const posterBytes = (await stat(path.join(directory, poster))).size;
+  onProgress?.({
+    stage: 'poster',
+    status: 'completed',
+    elapsedSeconds: elapsedSeconds(posterStart),
+    bytes: posterBytes,
+  });
   artifacts.push({
     role: 'poster',
     filename: poster,
     mimeType: 'image/webp',
-    filesize: (await stat(path.join(directory, poster))).size,
+    filesize: posterBytes,
     width: posterMeta.width ?? 1,
     height: posterMeta.height ?? 1,
   });
   const preview = `${generation}-preview.gif`;
+  const previewStart = Date.now();
+  onProgress?.({stage: 'preview', status: 'started'});
   for (const settings of [
     {width: 320, fps: 8},
     {width: 240, fps: 6},
@@ -245,6 +367,12 @@ export async function videoRenditions(
   const previewBytes = (await stat(path.join(directory, preview))).size;
   if (previewBytes >= 2_000_000 || !previewMeta.pages || previewMeta.pages < 1)
     throw new Error('Preview output validation failed.');
+  onProgress?.({
+    stage: 'preview',
+    status: 'completed',
+    elapsedSeconds: elapsedSeconds(previewStart),
+    bytes: previewBytes,
+  });
   artifacts.push({
     role: 'preview',
     filename: preview,

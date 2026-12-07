@@ -5,7 +5,13 @@ import path from 'node:path';
 import sharp from 'sharp';
 import {chooseSmaller, imageRenditions} from './image';
 import {byteRange} from './delivery';
-import {previewSegments, probeVideo, videoRenditions} from './video';
+import {
+  createProgressParser,
+  previewSegments,
+  probeVideo,
+  videoRenditions,
+} from './video';
+import type {VideoProgressEvent} from './video';
 import {runProcess} from './process';
 import {MAX_UPLOAD_BYTES} from './types';
 
@@ -138,7 +144,22 @@ describe('public media renditions', () => {
       '-shortest',
       source,
     ]);
-    const result = await videoRenditions(source, directory, 'video');
+    const events: VideoProgressEvent[] = [];
+    const result = await videoRenditions(source, directory, 'video', (event) =>
+      events.push(event),
+    );
+    expect(events.map((event) => `${event.stage}:${event.status}`)).toEqual(
+      expect.arrayContaining([
+        'probe:completed',
+        'webm:started',
+        'webm:completed',
+        'mp4:started',
+        'mp4:completed',
+        'poster:completed',
+        'preview:started',
+        'preview:completed',
+      ]),
+    );
     expect(result.artifacts.map((artifact) => artifact.role)).toEqual([
       'primary',
       'mp4',
@@ -280,5 +301,48 @@ describe('delivery and preview boundaries', () => {
       {start: 27, duration: 2},
     ]);
     expect(previewSegments(0.5)).toEqual([{start: 0, duration: 0.5}]);
+  });
+  it('parses FFmpeg progress blocks and throttles periodic updates', () => {
+    let clock = 1_000;
+    const updates: {percent: number; speed?: string}[] = [];
+    const feed = createProgressParser(
+      100,
+      (update) => updates.push(update),
+      10_000,
+      () => clock,
+    );
+    for (const line of [
+      'out_time_us=10000000',
+      'speed=1.5x',
+      'progress=continue',
+    ])
+      feed(line);
+    expect(updates).toEqual([]);
+    clock = 11_000;
+    for (const line of [
+      'out_time_us=42500000',
+      'speed=2.1x',
+      'progress=continue',
+    ])
+      feed(line);
+    expect(updates).toEqual([{percent: 43, speed: '2.1x'}]);
+    clock = 15_000;
+    for (const line of [
+      'out_time_us=60000000',
+      'speed=N/A',
+      'progress=continue',
+    ])
+      feed(line);
+    expect(updates).toHaveLength(1);
+    clock = 22_000;
+    for (const line of [
+      'out_time_us=120000000',
+      'speed=N/A',
+      'progress=continue',
+      'out_time_us=120000000',
+      'progress=end',
+    ])
+      feed(line);
+    expect(updates).toEqual([{percent: 43, speed: '2.1x'}, {percent: 99}]);
   });
 });
