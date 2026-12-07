@@ -7,8 +7,10 @@ import {FormattedText} from './FormattedText/FormattedText';
 import {Hero} from './Hero/Hero';
 import {MediaFigure} from './MediaFigure/MediaFigure';
 import {isMonochromeBackgroundPath} from './SiteLayout/SiteBackground';
+import {SiteLayout} from './SiteLayout/SiteLayout';
 import {SiteNavigation} from './SiteNavigation/SiteNavigation';
 import {ContentList} from './ContentList/ContentList';
+import {resolveHeadTags} from '../content/head-tags';
 import type {Media, Work} from '../payload-types';
 
 const dates = {
@@ -359,4 +361,55 @@ it('renders Hero with required h1, optional eyebrow lines, and optional 16:9 ima
   );
   expect(withUnresolvedMedia).not.toContain('<img');
   expect(withUnresolvedMedia).not.toContain('<video');
+});
+
+it('injects parsed tracking HTML and scripts directly inside SiteLayout <head>', () => {
+  const headTags = resolveHeadTags({
+    tags: [
+      {
+        id: 'analytics',
+        name: 'Analytics',
+        enabled: true,
+        code: `
+          <!-- Analytics -->
+          <meta name="site-verify" content="token-123" />
+          <script async src="https://analytics.example.test/tag.js" data-site="artist"></script>
+          <script>window.__tracking = 1 < 2;</script>
+          <noscript><img src="https://analytics.example.test/pixel.gif" /></noscript>
+        `,
+      },
+      {
+        id: 'off',
+        name: 'Disabled',
+        enabled: false,
+        code: '<meta name="should-not-render" content="nope" />',
+      },
+    ],
+  });
+
+  const html = renderToStaticMarkup(
+    createElement(
+      SiteLayout,
+      {
+        className: 'font-vars',
+        navigationItems: [],
+        headTags,
+      },
+      createElement('main', null, 'Body'),
+    ),
+  );
+
+  const headMatch = /<head>([\s\S]*?)<\/head>/.exec(html);
+  expect(headMatch).not.toBeNull();
+  const headHTML = headMatch?.[1] ?? '';
+
+  expect(headHTML).toContain('<meta name="site-verify" content="token-123"/>');
+  expect(headHTML).toContain(
+    '<script async="" src="https://analytics.example.test/tag.js" data-site="artist"></script>',
+  );
+  expect(headHTML).toContain('<script>window.__tracking = 1 < 2;</script>');
+  expect(headHTML).toContain(
+    '<noscript><img src="https://analytics.example.test/pixel.gif" /></noscript>',
+  );
+  expect(headHTML).not.toContain('should-not-render');
 });

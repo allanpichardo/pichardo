@@ -20,6 +20,15 @@ export const getNavigation = cache(async () => {
   });
 });
 
+export const getTracking = cache(async () => {
+  const payload = await publicPayload();
+  return payload.findGlobal({
+    slug: 'tracking',
+    depth: 0,
+    overrideAccess: false,
+  });
+});
+
 export const getPublished = cache(
   async <T extends ContentCollection>(collection: T) => {
     const payload = await publicPayload();

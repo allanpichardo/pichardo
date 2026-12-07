@@ -21,6 +21,7 @@ import {
 } from './collections/Taxonomies';
 import {Info} from './globals/Info';
 import {Navigation} from './globals/Navigation';
+import {Tracking} from './globals/Tracking';
 
 const env = getEnvironment(process.env);
 const dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -45,7 +46,7 @@ export default buildConfig({
     EventTypes,
     PostTags,
   ],
-  globals: [Info, Navigation],
+  globals: [Info, Navigation, Tracking],
   editor: lexicalEditor({
     features: ({defaultFeatures}) => [
       ...defaultFeatures.filter(

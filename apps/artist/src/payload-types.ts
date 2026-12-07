@@ -110,10 +110,12 @@ export interface Config {
   globals: {
     info: Info;
     navigation: Navigation;
+    tracking: Tracking;
   };
   globalsSelect: {
     info: InfoSelect<false> | InfoSelect<true>;
     navigation: NavigationSelect<false> | NavigationSelect<true>;
+    tracking: TrackingSelect<false> | TrackingSelect<true>;
   };
   locale: null;
   widgets: {
@@ -1505,6 +1507,29 @@ export interface Navigation {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tracking".
+ */
+export interface Tracking {
+  id: number;
+  /**
+   * HTML snippets (such as analytics scripts, pixels, or verification meta tags) injected into the document <head> on public pages.
+   */
+  tags?:
+    | {
+        name: string;
+        enabled?: boolean | null;
+        /**
+         * Paste HTML elements allowed in <head> (for example <script>, <meta>, <link>, <style>, or <noscript>).
+         */
+        code: string;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "info_select".
  */
 export interface InfoSelect<T extends boolean = true> {
@@ -1538,6 +1563,23 @@ export interface NavigationSelect<T extends boolean = true> {
         url?: T;
         reference?: T;
         newTab?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tracking_select".
+ */
+export interface TrackingSelect<T extends boolean = true> {
+  tags?:
+    | T
+    | {
+        name?: T;
+        enabled?: T;
+        code?: T;
         id?: T;
       };
   updatedAt?: T;

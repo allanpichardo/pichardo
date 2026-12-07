@@ -5,6 +5,7 @@ import * as migration_20261116_061627_media_aspect_ratio from './20261116_061627
 import * as migration_20261206_022643_navigation from './20261206_022643_navigation';
 import * as migration_20261206_041631_hero_media from './20261206_041631_hero_media';
 import * as migration_20261207_001434_event_content_blocks from './20261207_001434_event_content_blocks';
+import * as migration_20261207_032702_tracking from './20261207_032702_tracking';
 
 export const migrations = [
   {
@@ -40,6 +41,11 @@ export const migrations = [
   {
     up: migration_20261207_001434_event_content_blocks.up,
     down: migration_20261207_001434_event_content_blocks.down,
-    name: '20261207_001434_event_content_blocks'
+    name: '20261207_001434_event_content_blocks',
+  },
+  {
+    up: migration_20261207_032702_tracking.up,
+    down: migration_20261207_032702_tracking.down,
+    name: '20261207_032702_tracking'
   },
 ];

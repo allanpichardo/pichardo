@@ -656,4 +656,80 @@ describe('artist content model', () => {
       });
     }
   });
+
+  it('persists Tracking head snippets, rejects anonymous writes and invalid HTML', async () => {
+    const original = await payload.findGlobal({slug: 'tracking'});
+    try {
+      await payload.updateGlobal({
+        slug: 'tracking',
+        user,
+        overrideAccess: false,
+        data: {
+          tags: [
+            {
+              name: `Analytics ${suffix}`,
+              enabled: true,
+              code: '<script async src="https://example.test/analytics.js"></script><script>window.__testTag = true;</script>',
+            },
+            {
+              name: 'Disabled tag',
+              enabled: false,
+              code: '<meta name="disabled-check" content="1">',
+            },
+          ],
+        },
+      });
+      const saved = await payload.findGlobal({
+        slug: 'tracking',
+        overrideAccess: false,
+      });
+      expect(saved.tags).toMatchObject([
+        {
+          name: `Analytics ${suffix}`,
+          enabled: true,
+          code: '<script async src="https://example.test/analytics.js"></script><script>window.__testTag = true;</script>',
+        },
+        {
+          name: 'Disabled tag',
+          enabled: false,
+          code: '<meta name="disabled-check" content="1">',
+        },
+      ]);
+
+      await expect(
+        payload.updateGlobal({
+          slug: 'tracking',
+          overrideAccess: false,
+          data: {
+            tags: [{name: 'Anonymous', code: '<meta name="a" content="b">'}],
+          },
+        }),
+      ).rejects.toThrow();
+
+      for (const invalidCode of [
+        'console.log("unwrapped")',
+        '<div>not head html</div>',
+        '<script src="https://example.test/a.js" />',
+        '<script>unclosed()',
+      ]) {
+        await expect(
+          payload.updateGlobal({
+            slug: 'tracking',
+            user,
+            overrideAccess: false,
+            data: {
+              tags: [{name: 'Invalid', code: invalidCode}],
+            },
+          }),
+        ).rejects.toThrow();
+      }
+    } finally {
+      await payload.updateGlobal({
+        slug: 'tracking',
+        data: {
+          tags: original.tags ?? [],
+        },
+      });
+    }
+  });
 });
