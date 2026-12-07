@@ -5,7 +5,7 @@ import type {
   Field,
 } from 'payload';
 import {contentAccess} from '../access/content';
-import {baseFields, seoField} from '../content/fields';
+import {baseFields, blocksField, seoField} from '../content/fields';
 import {
   isDateOnly,
   isTimestamp,
@@ -87,7 +87,6 @@ export const Events: CollectionConfig = {
       relationTo: 'event-types',
       admin: {position: 'sidebar'},
     },
-    {name: 'description', type: 'richText'},
     {
       name: 'timingMode',
       type: 'select',
@@ -125,6 +124,7 @@ export const Events: CollectionConfig = {
       ],
     },
     {name: 'eventURL', label: 'Event URL', type: 'text', validate: validateURL},
+    blocksField(),
     seoField(),
   ],
 };

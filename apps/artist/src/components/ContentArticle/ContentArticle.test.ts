@@ -87,7 +87,19 @@ const allDayEvent = {
   startsOn: '2026-11-21',
   endsOn: '2026-11-22',
   venue: 'Sample gallery',
-  description: sampleText,
+  content: [
+    {blockType: 'text', text: sampleText},
+    {blockType: 'media', media: sampleImage, caption: 'Studio view'},
+    {
+      blockType: 'gallery',
+      items: [{media: sampleImage, caption: 'Gallery view'}],
+    },
+    {
+      blockType: 'embed',
+      url: 'https://example.com/program',
+      caption: 'Program notes',
+    },
+  ],
 } satisfies Event;
 
 const sampleWork = {
@@ -232,4 +244,34 @@ it('keeps publication dates and timed and all-day event dates in their intended 
   expect(allDay).toContain('November 21, 2026');
   expect(allDay).toContain('November 22, 2026');
   expect(allDay).toContain('Sample gallery');
+});
+
+it('renders event content blocks alongside EventDetails and omits EventDetails when empty', () => {
+  const withDetails = renderToStaticMarkup(
+    createElement(ContentArticle, {entry: {kind: 'events', doc: allDayEvent}}),
+  );
+  expect(withDetails).toContain('class="EventDetails');
+  expect(withDetails).toContain('Sample gallery');
+  expect(withDetails).toContain('class="ContentBlocks');
+  expect(withDetails).toContain('A study in repetition.');
+  expect(withDetails).toContain('Studio view');
+  expect(withDetails).toContain('class="MediaGallery');
+  expect(withDetails).toContain('href="https://example.com/program"');
+
+  const contentOnly = renderToStaticMarkup(
+    createElement(ContentArticle, {
+      entry: {
+        kind: 'events',
+        doc: {
+          ...allDayEvent,
+          venue: null,
+          address: {},
+          eventURL: null,
+        },
+      },
+    }),
+  );
+  expect(contentOnly).not.toContain('EventDetails');
+  expect(contentOnly).toContain('class="ContentBlocks');
+  expect(contentOnly).toContain('A study in repetition.');
 });

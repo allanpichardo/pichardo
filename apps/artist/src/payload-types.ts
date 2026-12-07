@@ -625,21 +625,6 @@ export interface Event {
   heroMedia?: (number | null) | Media;
   coverImage?: (number | null) | Media;
   type?: (number | null) | EventType;
-  description?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
   timingMode: 'timed' | 'allDay';
   /**
    * YYYY-MM-DD. End date is inclusive.
@@ -664,6 +649,7 @@ export interface Event {
     country?: string | null;
   };
   eventURL?: string | null;
+  content?: (TextBlock | MediaBlock | GalleryBlock | EmbedBlock)[] | null;
   seo?: {
     title?: string | null;
     description?: string | null;
@@ -1225,7 +1211,6 @@ export interface EventsSelect<T extends boolean = true> {
   heroMedia?: T;
   coverImage?: T;
   type?: T;
-  description?: T;
   timingMode?: T;
   startsOn?: T;
   endsOn?: T;
@@ -1243,6 +1228,14 @@ export interface EventsSelect<T extends boolean = true> {
         country?: T;
       };
   eventURL?: T;
+  content?:
+    | T
+    | {
+        text?: T | TextBlockSelect<T>;
+        media?: T | MediaBlockSelect<T>;
+        gallery?: T | GalleryBlockSelect<T>;
+        embed?: T | EmbedBlockSelect<T>;
+      };
   seo?:
     | T
     | {

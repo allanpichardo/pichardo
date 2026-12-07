@@ -196,6 +196,61 @@ test('CMS publishing, content blocks, blog URLs, Info metadata, and connected JS
       startsOn: '2026-11-01',
       endsOn: '2026-11-30',
       venue: 'Gallery',
+      content: [
+        {
+          blockType: 'text',
+          text: {
+            root: {
+              type: 'root',
+              version: 1,
+              direction: null,
+              format: '',
+              indent: 0,
+              children: [
+                {
+                  type: 'paragraph',
+                  version: 1,
+                  direction: null,
+                  format: '',
+                  indent: 0,
+                  children: [
+                    {
+                      type: 'text',
+                      version: 1,
+                      text: 'Event rich text body',
+                      format: 0,
+                      detail: 0,
+                      mode: 'normal',
+                      style: '',
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        },
+        {
+          blockType: 'media',
+          media: media.id,
+          caption: 'Event image caption',
+          aspectRatio: '5:4',
+        },
+        {
+          blockType: 'gallery',
+          items: [
+            {
+              media: media.id,
+              caption: 'Event gallery caption',
+              aspectRatio: '4:5',
+            },
+          ],
+        },
+        {
+          blockType: 'embed',
+          url: 'https://example.com/event-program',
+          caption: 'Event program link',
+        },
+      ],
     });
     const general = await create<Page>('pages', {
       title: `Contact ${suffix}`,
@@ -289,6 +344,20 @@ test('CMS publishing, content blocks, blog URLs, Info metadata, and connected JS
         endDate: '2026-11-30',
       }),
     );
+    await page.goto(`${artist}/events/${event.slug}`);
+    await expect(page.getByRole('heading', {level: 1})).toHaveText(event.title);
+    await expect(page.getByText('Gallery', {exact: true})).toBeVisible();
+    await expect(
+      page.getByText('Event rich text body', {exact: true}),
+    ).toBeVisible();
+    await expect(page.getByText('Event image caption')).toBeVisible();
+    await expect(page.locator('.MediaGallery button img')).toHaveAttribute(
+      'data-aspect-ratio',
+      '4:5',
+    );
+    await expect(
+      page.getByRole('link', {name: 'Event program link'}),
+    ).toHaveAttribute('href', 'https://example.com/event-program');
     expect(
       (await graphFrom(anonymous, `/${general.slug}`)).graph['@graph'],
     ).toContainEqual(expect.objectContaining({'@type': 'ContactPage'}));

@@ -111,14 +111,9 @@ export function ContentArticle({entry}: {entry: ContentEntry}) {
     <article className={`ContentArticle ${styles.ContentArticle}`}>
       <Hero {...heroPropsForEntry(entry)} />
       {doc.summary && <p className={styles.summary}>{doc.summary}</p>}
-      {entry.kind === 'events' ? (
-        <EventDetails event={entry.doc} />
-      ) : (
-        <>
-          {entry.kind === 'works' && <WorkMetadata work={entry.doc} />}
-          <ContentBlocks blocks={entry.doc.content} />
-        </>
-      )}
+      {entry.kind === 'events' && <EventDetails event={entry.doc} />}
+      {entry.kind === 'works' && <WorkMetadata work={entry.doc} />}
+      <ContentBlocks blocks={doc.content} />
     </article>
   );
 }

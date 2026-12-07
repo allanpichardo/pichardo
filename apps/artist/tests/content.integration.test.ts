@@ -1,7 +1,7 @@
 import {afterAll, beforeAll, describe, expect, it} from 'vitest';
 import {getPayload} from 'payload';
 import type {Payload} from 'payload';
-import type {User} from '../src/payload-types';
+import type {TextBlock, User} from '../src/payload-types';
 import {mkdtemp, readFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
@@ -132,6 +132,126 @@ describe('artist content model', () => {
       const published = await payload.findByID({collection, id: doc.id});
       expect(published.content?.[0]).toMatchObject({aspectRatio: '5:4'});
     }
+
+    const eventText = {
+      root: {
+        type: 'root',
+        version: 1,
+        direction: null,
+        format: '',
+        indent: 0,
+        children: [
+          {
+            type: 'paragraph',
+            version: 1,
+            direction: null,
+            format: '',
+            indent: 0,
+            children: [
+              {
+                type: 'text',
+                version: 1,
+                text: 'Event notes',
+                format: 0,
+                detail: 0,
+                mode: 'normal',
+                style: '',
+              },
+            ],
+          },
+        ],
+      },
+    } satisfies TextBlock['text'];
+    const eventDoc = await payload.create({
+      collection: 'events',
+      user,
+      overrideAccess: false,
+      draft: true,
+      data: {
+        title: `Ratios events ${suffix}`,
+        slug: `ratios-events-${suffix}`,
+        timingMode: 'allDay',
+        startsOn: '2026-03-01',
+        content: [
+          {blockType: 'text', text: eventText},
+          {blockType: 'media', media: uploaded.id, aspectRatio: '5:4'},
+          {blockType: 'media', media: uploaded.id},
+          {
+            blockType: 'gallery',
+            items: [
+              {media: uploaded.id, aspectRatio: '4:5'},
+              {media: uploaded.id, aspectRatio: 'fit'},
+              {media: uploaded.id},
+            ],
+          },
+          {
+            blockType: 'embed',
+            url: 'https://example.com/event-program',
+            caption: 'Program',
+          },
+        ],
+      },
+    });
+    cleanup.push(() => payload.delete({collection: 'events', id: eventDoc.id}));
+    await payload.update({
+      collection: 'events',
+      id: eventDoc.id,
+      user,
+      overrideAccess: false,
+      data: {_status: 'published'},
+    });
+    const savedEvent = await payload.findByID({
+      collection: 'events',
+      id: eventDoc.id,
+    });
+    expect(savedEvent.content).toMatchObject([
+      {blockType: 'text'},
+      {blockType: 'media', aspectRatio: '5:4'},
+      {blockType: 'media', aspectRatio: 'fit'},
+      {
+        blockType: 'gallery',
+        items: [
+          {aspectRatio: '4:5'},
+          {aspectRatio: 'fit'},
+          {aspectRatio: 'fit'},
+        ],
+      },
+      {
+        blockType: 'embed',
+        url: 'https://example.com/event-program',
+        caption: 'Program',
+      },
+    ]);
+    await payload.update({
+      collection: 'events',
+      id: eventDoc.id,
+      draft: true,
+      user,
+      overrideAccess: false,
+      data: {
+        content: [
+          {blockType: 'media', media: uploaded.id, aspectRatio: '4:5'},
+          {
+            blockType: 'gallery',
+            items: [{media: uploaded.id, aspectRatio: '5:4'}],
+          },
+        ],
+      },
+    });
+    const draftEvent = await payload.findByID({
+      collection: 'events',
+      id: eventDoc.id,
+      draft: true,
+    });
+    expect(draftEvent.content).toMatchObject([
+      {blockType: 'media', aspectRatio: '4:5'},
+      {blockType: 'gallery', items: [{aspectRatio: '5:4'}]},
+    ]);
+    const publishedEvent = await payload.findByID({
+      collection: 'events',
+      id: eventDoc.id,
+    });
+    expect(publishedEvent.content?.[1]).toMatchObject({aspectRatio: '5:4'});
   });
 
   it('keeps unpublished work and newer draft edits private, including version reads', async () => {

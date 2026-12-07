@@ -4,6 +4,7 @@ import * as migration_20261116_022008_content_model from './20261116_022008_cont
 import * as migration_20261116_061627_media_aspect_ratio from './20261116_061627_media_aspect_ratio';
 import * as migration_20261206_022643_navigation from './20261206_022643_navigation';
 import * as migration_20261206_041631_hero_media from './20261206_041631_hero_media';
+import * as migration_20261207_001434_event_content_blocks from './20261207_001434_event_content_blocks';
 
 export const migrations = [
   {
@@ -34,6 +35,11 @@ export const migrations = [
   {
     up: migration_20261206_041631_hero_media.up,
     down: migration_20261206_041631_hero_media.down,
-    name: '20261206_041631_hero_media'
+    name: '20261206_041631_hero_media',
+  },
+  {
+    up: migration_20261207_001434_event_content_blocks.up,
+    down: migration_20261207_001434_event_content_blocks.down,
+    name: '20261207_001434_event_content_blocks'
   },
 ];
