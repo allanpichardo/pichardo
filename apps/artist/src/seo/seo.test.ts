@@ -259,6 +259,182 @@ describe('SEO and connected graphs', () => {
       ],
     });
   });
+
+  it('enriches #person with structured identity fields and omits empty ones', () => {
+    const enrichedInfo: Info = {
+      ...info,
+      alternateNames: [{name: 'My Love MHz'}],
+      jobTitles: [{title: 'New Media Artist'}, {title: 'Software Engineer'}],
+      homeLocation: {
+        city: 'Portland',
+        region: 'Oregon',
+        country: 'United States',
+      },
+      alumniOf: [
+        {
+          name: 'Concordia University',
+          url: 'https://www.concordia.ca',
+        },
+      ],
+      memberOf: [
+        {
+          name: 'Carnation Contemporary',
+          url: 'https://carnationcontemporary.com',
+        },
+      ],
+      knowsAbout: [
+        {topic: 'Interactive installations'},
+        {topic: 'Machine learning'},
+      ],
+    };
+    const {graph} = buildSEO({
+      info: enrichedInfo,
+      origin,
+      entry: {kind: 'home'},
+    });
+    const person = graph['@graph'].find((node) => node['@type'] === 'Person');
+    expect(person).toMatchObject({
+      '@id': 'https://allanpichardo.com/#person',
+      alternateName: 'My Love MHz',
+      jobTitle: ['New Media Artist', 'Software Engineer'],
+      homeLocation: {
+        '@type': 'Place',
+        name: 'Portland, Oregon, United States',
+        address: {
+          '@type': 'PostalAddress',
+          addressLocality: 'Portland',
+          addressRegion: 'Oregon',
+          addressCountry: 'United States',
+        },
+      },
+      alumniOf: {
+        '@type': 'CollegeOrUniversity',
+        name: 'Concordia University',
+        url: 'https://www.concordia.ca',
+      },
+      memberOf: {
+        '@type': 'Organization',
+        name: 'Carnation Contemporary',
+        url: 'https://carnationcontemporary.com',
+      },
+      knowsAbout: ['Interactive installations', 'Machine learning'],
+    });
+
+    const minimalPerson = buildSEO({
+      info,
+      origin,
+      entry: {kind: 'home'},
+    }).graph['@graph'].find((node) => node['@type'] === 'Person');
+    expect(minimalPerson?.alternateName).toBeUndefined();
+    expect(minimalPerson?.jobTitle).toBeUndefined();
+    expect(minimalPerson?.homeLocation).toBeUndefined();
+    expect(minimalPerson?.alumniOf).toBeUndefined();
+    expect(minimalPerson?.memberOf).toBeUndefined();
+    expect(minimalPerson?.knowsAbout).toBeUndefined();
+  });
+
+  it('links AboutPage and ProfilePage to #person via mainEntity', () => {
+    for (const schemaType of ['AboutPage', 'ProfilePage'] as const) {
+      const {graph} = buildSEO({
+        info,
+        origin,
+        entry: {
+          kind: 'pages',
+          doc: {...page, slug: 'about', title: 'About', schemaType},
+        },
+      });
+      expect(
+        graph['@graph'].find((node) => node['@type'] === schemaType),
+      ).toMatchObject({
+        '@id': `${origin}/about#webpage`,
+        mainEntity: {'@id': 'https://allanpichardo.com/#person'},
+      });
+    }
+    const contactNode = buildSEO({
+      info,
+      origin,
+      entry: {kind: 'pages', doc: page},
+    }).graph['@graph'].find((node) => node['@type'] === 'ContactPage');
+    expect(contactNode?.mainEntity).toBeUndefined();
+  });
+
+  it('links Events to #person and emits VirtualLocation for online/hybrid events', () => {
+    const physical = buildSEO({
+      info,
+      origin,
+      entry: {kind: 'events', doc: event},
+    }).graph['@graph'].find((node) => node['@type'] === 'Event');
+    expect(physical).toMatchObject({
+      performer: {'@id': 'https://allanpichardo.com/#person'},
+      eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+      location: {'@type': 'Place', name: 'Gallery'},
+    });
+    expect(physical?.organizer).toBeUndefined();
+
+    const inferredOnline = buildSEO({
+      info,
+      origin,
+      entry: {
+        kind: 'events',
+        doc: {
+          ...event,
+          slug: 'live-interview',
+          venue: 'Instagram Live',
+          address: {},
+          eventURL: 'https://www.youtube.com/watch?v=_8Iinsx8PlY',
+        },
+      },
+    }).graph['@graph'].find((node) => node['@type'] === 'Event');
+    expect(inferredOnline).toMatchObject({
+      performer: {'@id': 'https://allanpichardo.com/#person'},
+      eventAttendanceMode: 'https://schema.org/OnlineEventAttendanceMode',
+      location: {
+        '@type': 'VirtualLocation',
+        name: 'Instagram Live',
+        url: 'https://www.youtube.com/watch?v=_8Iinsx8PlY',
+      },
+    });
+
+    const explicitMixed = buildSEO({
+      info,
+      origin,
+      entry: {
+        kind: 'events',
+        doc: {
+          ...event,
+          personRole: 'both',
+          attendanceMode: 'mixed',
+          eventURL: 'https://example.com/stream',
+        },
+      },
+    }).graph['@graph'].find((node) => node['@type'] === 'Event');
+    expect(explicitMixed).toMatchObject({
+      performer: {'@id': 'https://allanpichardo.com/#person'},
+      organizer: {'@id': 'https://allanpichardo.com/#person'},
+      eventAttendanceMode: 'https://schema.org/MixedEventAttendanceMode',
+      location: [
+        {'@type': 'Place', name: 'Gallery'},
+        {
+          '@type': 'VirtualLocation',
+          name: 'Gallery',
+          url: 'https://example.com/stream',
+        },
+      ],
+    });
+
+    const organizerOnly = buildSEO({
+      info,
+      origin,
+      entry: {
+        kind: 'events',
+        doc: {...event, personRole: 'organizer'},
+      },
+    }).graph['@graph'].find((node) => node['@type'] === 'Event');
+    expect(organizerOnly?.organizer).toEqual({
+      '@id': 'https://allanpichardo.com/#person',
+    });
+    expect(organizerOnly?.performer).toBeUndefined();
+  });
 });
 
 describe('external embeds', () => {

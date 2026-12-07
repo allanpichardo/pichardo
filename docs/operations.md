@@ -144,6 +144,22 @@ Check `Cache-Control`, `Age`, `CF-Cache-Status`, and `Vary`. A cold `MISS` follo
 
 If you configure Cloudflare Access separately, scope it to `/admin` and its descendants. Payload authentication remains required. Leave public pages and `/api/media/file/*` public. Expanding Access to the whole `/api` tree can block public media and browser requests needed by the admin interface. Verify the admin login and upload workflow after any Access policy change.
 
+### Cloudflare crawler access and email legibility
+
+The artist application serves `/robots.txt` (declaring `Content-Signal: search=yes, ai-input=yes, ai-train=no` and `Sitemap: https://allanpichardo.com/sitemap.xml`), `/llms.txt`, and `/llms-full.txt` directly from origin. Keep Cloudflare's edge settings aligned so crawlers and generative search engines can read them:
+
+- **AI Crawl Control / Managed `robots.txt`**: In the Cloudflare Dashboard for `allanpichardo.com` (**AI Crawl Control** or **Security → Bots**), disable **Manage `robots.txt`** and **Block AI Scrapers and Crawlers** (or allow search/RAG crawlers while leaving origin `robots.txt` intact). Otherwise Cloudflare prepends its own `Disallow: /` rules and strips or overrides the origin's `Sitemap` and `Content-Signal` directives.
+- **Email Address Obfuscation**: In **Scrape Shield**, turn **Email Address Obfuscation** off if you want contact `mailto:` links on `/about` to remain machine-readable instead of being rewritten to `[email protected]`.
+
+Verify the live responses after changing Cloudflare settings:
+
+```sh
+curl -sS https://allanpichardo.com/robots.txt
+curl -sS https://allanpichardo.com/llms.txt
+curl -sS https://allanpichardo.com/llms-full.txt | head -n 40
+curl -sS https://allanpichardo.com/about | grep -i mailto
+```
+
 ## Diagnose startup and persistence problems
 
 Inspect the selected service without printing the resolved environment configuration:

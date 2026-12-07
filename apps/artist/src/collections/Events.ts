@@ -88,6 +88,36 @@ export const Events: CollectionConfig = {
       admin: {position: 'sidebar'},
     },
     {
+      name: 'personRole',
+      label: 'Artist role',
+      type: 'select',
+      defaultValue: 'performer',
+      options: [
+        {label: 'Performer / Speaker / Instructor', value: 'performer'},
+        {label: 'Organizer', value: 'organizer'},
+        {label: 'Performer & Organizer', value: 'both'},
+      ],
+      admin: {
+        position: 'sidebar',
+        description: 'How the artist is linked to this event in Schema.org.',
+      },
+    },
+    {
+      name: 'attendanceMode',
+      label: 'Attendance mode',
+      type: 'select',
+      options: [
+        {label: 'In person', value: 'inPerson'},
+        {label: 'Online', value: 'online'},
+        {label: 'Hybrid (in person & online)', value: 'mixed'},
+      ],
+      admin: {
+        position: 'sidebar',
+        description:
+          'Leave blank to infer from venue and address (e.g. Livestream or Instagram Live).',
+      },
+    },
+    {
       name: 'timingMode',
       type: 'select',
       required: true,

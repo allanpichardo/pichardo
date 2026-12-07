@@ -526,6 +526,8 @@ describe('artist content model', () => {
         title: `Timed ${suffix}`,
         slug: `timed-${suffix}`,
         timingMode: 'timed',
+        attendanceMode: 'online',
+        personRole: 'both',
         _status: 'published',
         startsAt: '2026-03-01T13:00:00+02:00',
         endsAt: '2026-03-01T12:30:00Z',
@@ -533,6 +535,9 @@ describe('artist content model', () => {
     });
     cleanup.push(() => payload.delete({collection: 'events', id: timed.id}));
     expect(timed.timezone).toBe('America/Los_Angeles');
+    expect(timed.attendanceMode).toBe('online');
+    expect(timed.personRole).toBe('both');
+    expect(event.personRole).toBe('performer');
   });
 
   it('accepts image covers and rejects videos in image-only fields', async () => {
@@ -613,12 +618,45 @@ describe('artist content model', () => {
         slug: 'info',
         user,
         overrideAccess: false,
-        data: {description: `Updated ${suffix}`},
+        data: {
+          description: `Updated ${suffix}`,
+          alternateNames: [{name: 'My Love MHz'}],
+          jobTitles: [{title: 'New Media Artist'}],
+          homeLocation: {city: 'Portland', region: 'Oregon', country: 'US'},
+          alumniOf: [
+            {name: 'Concordia University', url: 'https://www.concordia.ca'},
+          ],
+          memberOf: [
+            {
+              name: 'Carnation Contemporary',
+              url: 'https://carnationcontemporary.com',
+            },
+          ],
+          knowsAbout: [{topic: 'Machine learning'}],
+        },
       });
-      expect(
-        (await payload.findGlobal({slug: 'info', overrideAccess: false}))
-          .description,
-      ).toBe(`Updated ${suffix}`);
+      const updatedInfo = await payload.findGlobal({
+        slug: 'info',
+        overrideAccess: false,
+      });
+      expect(updatedInfo.description).toBe(`Updated ${suffix}`);
+      expect(updatedInfo.alternateNames).toMatchObject([{name: 'My Love MHz'}]);
+      expect(updatedInfo.homeLocation).toMatchObject({
+        city: 'Portland',
+        region: 'Oregon',
+        country: 'US',
+      });
+      expect(updatedInfo.alumniOf).toMatchObject([
+        {name: 'Concordia University', url: 'https://www.concordia.ca'},
+      ]);
+      await expect(
+        payload.updateGlobal({
+          slug: 'info',
+          data: {
+            alumniOf: [{name: 'Unsafe', url: 'javascript:alert(1)'}],
+          },
+        }),
+      ).rejects.toThrow();
       await expect(
         payload.updateGlobal({
           slug: 'info',
@@ -651,6 +689,12 @@ describe('artist content model', () => {
         slug: 'info',
         data: {
           description: original.description ?? null,
+          alternateNames: original.alternateNames ?? [],
+          jobTitles: original.jobTitles ?? [],
+          homeLocation: original.homeLocation ?? {},
+          alumniOf: original.alumniOf ?? [],
+          memberOf: original.memberOf ?? [],
+          knowsAbout: original.knowsAbout ?? [],
           socialProfiles: original.socialProfiles ?? [],
         },
       });

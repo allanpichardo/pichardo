@@ -8,6 +8,8 @@ export const reservedPageSlugs = new Set([
   '_next',
   'sitemap.xml',
   'robots.txt',
+  'llms.txt',
+  'llms-full.txt',
   'favicon.ico',
 ]);
 

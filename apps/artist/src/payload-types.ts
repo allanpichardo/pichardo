@@ -627,6 +627,14 @@ export interface Event {
   heroMedia?: (number | null) | Media;
   coverImage?: (number | null) | Media;
   type?: (number | null) | EventType;
+  /**
+   * How the artist is linked to this event in Schema.org.
+   */
+  personRole?: ('performer' | 'organizer' | 'both') | null;
+  /**
+   * Leave blank to infer from venue and address (e.g. Livestream or Instagram Live).
+   */
+  attendanceMode?: ('inPerson' | 'online' | 'mixed') | null;
   timingMode: 'timed' | 'allDay';
   /**
    * YYYY-MM-DD. End date is inclusive.
@@ -1213,6 +1221,8 @@ export interface EventsSelect<T extends boolean = true> {
   heroMedia?: T;
   coverImage?: T;
   type?: T;
+  personRole?: T;
+  attendanceMode?: T;
   timingMode?: T;
   startsOn?: T;
   endsOn?: T;
@@ -1457,6 +1467,43 @@ export interface Info {
   } | null;
   socialImage?: (number | null) | Media;
   favicon?: (number | null) | Media;
+  alternateNames?:
+    | {
+        name: string;
+        id?: string | null;
+      }[]
+    | null;
+  jobTitles?:
+    | {
+        title: string;
+        id?: string | null;
+      }[]
+    | null;
+  homeLocation?: {
+    city?: string | null;
+    region?: string | null;
+    country?: string | null;
+  };
+  alumniOf?:
+    | {
+        name: string;
+        url?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  memberOf?:
+    | {
+        name: string;
+        url?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  knowsAbout?:
+    | {
+        topic: string;
+        id?: string | null;
+      }[]
+    | null;
   socialProfiles?:
     | {
         label: string;
@@ -1539,6 +1586,45 @@ export interface InfoSelect<T extends boolean = true> {
   biography?: T;
   socialImage?: T;
   favicon?: T;
+  alternateNames?:
+    | T
+    | {
+        name?: T;
+        id?: T;
+      };
+  jobTitles?:
+    | T
+    | {
+        title?: T;
+        id?: T;
+      };
+  homeLocation?:
+    | T
+    | {
+        city?: T;
+        region?: T;
+        country?: T;
+      };
+  alumniOf?:
+    | T
+    | {
+        name?: T;
+        url?: T;
+        id?: T;
+      };
+  memberOf?:
+    | T
+    | {
+        name?: T;
+        url?: T;
+        id?: T;
+      };
+  knowsAbout?:
+    | T
+    | {
+        topic?: T;
+        id?: T;
+      };
   socialProfiles?:
     | T
     | {

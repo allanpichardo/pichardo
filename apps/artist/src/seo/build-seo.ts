@@ -23,6 +23,68 @@ export type GraphNode = {'@id': string; '@type': string | string[]} & {
   [key: string]: JSONValue | undefined;
 };
 
+const ONLINE_VENUE_PATTERN =
+  /\b(livestream|online|instagram live|youtube|twitch|zoom|virtual)\b/i;
+
+function singleOrList<T extends JSONValue>(items: T[]): T | T[] | undefined {
+  if (!items.length) return undefined;
+  return items.length === 1 ? items[0] : items;
+}
+
+function cleanStrings(
+  values: readonly (string | null | undefined)[] | null | undefined,
+): string[] {
+  return (values ?? [])
+    .map((value) => value?.trim())
+    .filter((value): value is string => Boolean(value));
+}
+
+function buildHomeLocation(
+  homeLocation: Info['homeLocation'],
+): JSONValue | undefined {
+  const city = homeLocation?.city?.trim() || undefined;
+  const region = homeLocation?.region?.trim() || undefined;
+  const country = homeLocation?.country?.trim() || undefined;
+  if (!city && !region && !country) return undefined;
+  return {
+    '@type': 'Place',
+    name: [city, region, country].filter(Boolean).join(', '),
+    address: {
+      '@type': 'PostalAddress',
+      addressLocality: city,
+      addressRegion: region,
+      addressCountry: country,
+    },
+  };
+}
+
+function buildOrganizations(
+  type: 'CollegeOrUniversity' | 'Organization',
+  items: readonly {name: string; url?: string | null}[] | null | undefined,
+): JSONValue | undefined {
+  const nodes = (items ?? []).flatMap((item) => {
+    const name = item.name?.trim();
+    if (!name) return [];
+    const url = item.url?.trim() || undefined;
+    return [{'@type': type, name, url}];
+  });
+  return singleOrList(nodes);
+}
+
+export function resolveEventAttendanceMode(
+  event: Pick<Event, 'attendanceMode' | 'venue' | 'address'>,
+): 'inPerson' | 'online' | 'mixed' | undefined {
+  if (event.attendanceMode) return event.attendanceMode;
+  const hasAddress = Object.values(event.address ?? {}).some((value) =>
+    Boolean(value?.trim()),
+  );
+  const venue = event.venue?.trim();
+  if (!hasAddress && venue && ONLINE_VENUE_PATTERN.test(venue)) {
+    return 'online';
+  }
+  return venue || hasAddress ? 'inPerson' : undefined;
+}
+
 export function serializeGraph(graph: ReturnType<typeof buildSEO>['graph']) {
   return JSON.stringify(graph).replace(/</g, '\\u003c');
 }
@@ -105,14 +167,33 @@ export function buildSEO({
       images: imageURL ? [imageURL] : [],
     },
   };
+  const alternateName = singleOrList(
+    cleanStrings(info.alternateNames?.map((item) => item.name)),
+  );
+  const jobTitle = singleOrList(
+    cleanStrings(info.jobTitles?.map((item) => item.title)),
+  );
+  const homeLocation = buildHomeLocation(info.homeLocation);
+  const alumniOf = buildOrganizations('CollegeOrUniversity', info.alumniOf);
+  const memberOf = buildOrganizations('Organization', info.memberOf);
+  const knowsAbout = cleanStrings(info.knowsAbout?.map((item) => item.topic));
+  const sameAs = cleanStrings(
+    info.socialProfiles?.map((profile) => profile.url),
+  );
   const graph: GraphNode[] = [
     {
       '@type': 'Person',
       '@id': personId,
       name,
+      alternateName,
       url: new URL('/', origin).href,
       description: info.description || undefined,
-      sameAs: info.socialProfiles?.map((profile) => profile.url),
+      jobTitle,
+      homeLocation,
+      alumniOf,
+      memberOf,
+      knowsAbout: knowsAbout.length ? knowsAbout : undefined,
+      sameAs: sameAs.length ? sameAs : undefined,
       image: publicImage(info.socialImage)?.url
         ? new URL(publicImage(info.socialImage)?.url || '', origin).href
         : undefined,
@@ -132,7 +213,10 @@ export function buildSEO({
       name: baseTitle,
       description,
       isPartOf: {'@id': websiteId},
-      ...(entry.kind === 'home'
+      ...(entry.kind === 'home' ||
+      (entry.kind === 'pages' &&
+        (entry.doc.schemaType === 'AboutPage' ||
+          entry.doc.schemaType === 'ProfilePage'))
         ? {mainEntity: {'@id': personId}}
         : 'doc' in entry && entry.kind !== 'pages'
           ? {mainEntity: {'@id': entityId}}
@@ -187,6 +271,49 @@ export function buildSEO({
   if (entry.kind === 'events') {
     const event = entry.doc;
     const address = event.address;
+    const hasAddress = Boolean(
+      address && Object.values(address).some((value) => Boolean(value?.trim())),
+    );
+    const placeNode: JSONValue | undefined =
+      event.venue?.trim() || hasAddress
+        ? {
+            '@type': 'Place',
+            name: event.venue?.trim() || undefined,
+            address: hasAddress
+              ? {
+                  '@type': 'PostalAddress',
+                  streetAddress: address?.street?.trim() || undefined,
+                  addressLocality: address?.city?.trim() || undefined,
+                  addressRegion: address?.region?.trim() || undefined,
+                  postalCode: address?.postalCode?.trim() || undefined,
+                  addressCountry: address?.country?.trim() || undefined,
+                }
+              : undefined,
+          }
+        : undefined;
+    const virtualNode: JSONValue = {
+      '@type': 'VirtualLocation',
+      name: event.venue?.trim() || undefined,
+      url: event.eventURL?.trim() || url,
+    };
+    const attendanceMode = resolveEventAttendanceMode(event);
+    const eventAttendanceMode =
+      attendanceMode === 'online'
+        ? 'https://schema.org/OnlineEventAttendanceMode'
+        : attendanceMode === 'mixed'
+          ? 'https://schema.org/MixedEventAttendanceMode'
+          : attendanceMode === 'inPerson'
+            ? 'https://schema.org/OfflineEventAttendanceMode'
+            : undefined;
+    const location: JSONValue | undefined =
+      attendanceMode === 'online'
+        ? virtualNode
+        : attendanceMode === 'mixed'
+          ? placeNode
+            ? [placeNode, virtualNode]
+            : virtualNode
+          : placeNode;
+    const role = event.personRole ?? 'performer';
     graph.push({
       '@id': entityId,
       '@type': 'Event',
@@ -202,24 +329,14 @@ export function buildSEO({
           ? event.endsOn || undefined
           : event.endsAt || undefined,
       sameAs: event.eventURL || undefined,
-      location:
-        event.venue || Object.values(address ?? {}).some(Boolean)
-          ? {
-              '@type': 'Place',
-              name: event.venue || undefined,
-              address:
-                address && Object.values(address).some(Boolean)
-                  ? {
-                      '@type': 'PostalAddress',
-                      streetAddress: address.street || undefined,
-                      addressLocality: address.city || undefined,
-                      addressRegion: address.region || undefined,
-                      postalCode: address.postalCode || undefined,
-                      addressCountry: address.country || undefined,
-                    }
-                  : undefined,
-            }
-          : undefined,
+      eventAttendanceMode,
+      location,
+      ...(role === 'performer' || role === 'both'
+        ? {performer: {'@id': personId}}
+        : {}),
+      ...(role === 'organizer' || role === 'both'
+        ? {organizer: {'@id': personId}}
+        : {}),
     });
   }
   if (entry.kind === 'home' && entry.items?.length) {

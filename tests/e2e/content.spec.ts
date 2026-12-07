@@ -403,6 +403,27 @@ test('CMS publishing, content blocks, blog URLs, Info metadata, and connected JS
     expect(sitemap).toContain(`${artist}/blog/${post.slug}`);
     expect(sitemap).not.toContain(`<loc>${artist}/blog</loc>`);
     expect(sitemap).not.toContain(draft.slug);
+
+    const robotsResponse = await anonymous.get('/robots.txt');
+    expect(robotsResponse.status()).toBe(200);
+    const robotsText = await robotsResponse.text();
+    expect(robotsText).toContain('Allow: /api/media/file/');
+    expect(robotsText).toContain('Disallow: /admin/');
+    expect(robotsText).toContain(
+      'Content-Signal: search=yes, ai-input=yes, ai-train=no',
+    );
+    expect(robotsText).toContain(`Sitemap: ${artist}/sitemap.xml`);
+
+    for (const llmsPath of ['/llms.txt', '/llms-full.txt']) {
+      const llmsResponse = await anonymous.get(llmsPath);
+      expect(llmsResponse.status()).toBe(200);
+      expect(llmsResponse.headers()['content-type']).toContain('text/markdown');
+      const llmsBody = await llmsResponse.text();
+      expect(llmsBody).toContain(work.title);
+      expect(llmsBody).toContain(event.title);
+      expect(llmsBody).toContain(post.title);
+      expect(llmsBody).not.toContain(draft.title);
+    }
     const changed = await admin.post('/api/globals/info', {
       data: {description: 'Updated immediately'},
     });
@@ -428,6 +449,12 @@ test('CMS publishing, content blocks, blog URLs, Info metadata, and connected JS
         description: originalInfo.description ?? null,
         socialImage: originalInfo.socialImage ?? null,
         favicon: originalInfo.favicon ?? null,
+        alternateNames: originalInfo.alternateNames ?? [],
+        jobTitles: originalInfo.jobTitles ?? [],
+        homeLocation: originalInfo.homeLocation ?? {},
+        alumniOf: originalInfo.alumniOf ?? [],
+        memberOf: originalInfo.memberOf ?? [],
+        knowsAbout: originalInfo.knowsAbout ?? [],
         socialProfiles: originalInfo.socialProfiles ?? [],
       },
     });

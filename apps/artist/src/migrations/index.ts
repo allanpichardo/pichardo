@@ -6,6 +6,7 @@ import * as migration_20261206_022643_navigation from './20261206_022643_navigat
 import * as migration_20261206_041631_hero_media from './20261206_041631_hero_media';
 import * as migration_20261207_001434_event_content_blocks from './20261207_001434_event_content_blocks';
 import * as migration_20261207_032702_tracking from './20261207_032702_tracking';
+import * as migration_20261207_052222_seo_person_event_metadata from './20261207_052222_seo_person_event_metadata';
 
 export const migrations = [
   {
@@ -46,6 +47,11 @@ export const migrations = [
   {
     up: migration_20261207_032702_tracking.up,
     down: migration_20261207_032702_tracking.down,
-    name: '20261207_032702_tracking'
+    name: '20261207_032702_tracking',
+  },
+  {
+    up: migration_20261207_052222_seo_person_event_metadata.up,
+    down: migration_20261207_052222_seo_person_event_metadata.down,
+    name: '20261207_052222_seo_person_event_metadata'
   },
 ];
