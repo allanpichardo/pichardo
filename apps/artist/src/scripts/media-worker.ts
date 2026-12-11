@@ -1,3 +1,5 @@
+import '../sentry.server.config';
+import * as Sentry from '@sentry/nextjs';
 import type {PostgresAdapter} from '@payloadcms/db-postgres';
 import {getPayload} from 'payload';
 import {readFile, writeFile, rm} from 'node:fs/promises';
@@ -10,6 +12,9 @@ import {prepareStorage} from '../media-processing/storage';
 import {cleanMedia} from '../media-processing/cleanup';
 import {setWorkerGuard, stopMediaProcesses} from '../media-processing/process';
 import {MEDIA_QUEUE} from '../media-processing/types';
+
+Sentry.setTag('runtime', 'media-worker');
+Sentry.setAttribute('service', 'media-worker');
 
 const payload = await getPayload({config});
 const env = getEnvironment(process.env);
@@ -77,7 +82,10 @@ try {
   };
   await beat();
   timer = setInterval(() => {
-    void beat().catch(stop);
+    void beat().catch((error) => {
+      Sentry.captureException(error);
+      stop();
+    });
   }, 5000);
   payload.logger.info('Media worker ready');
   let nextCleanup = 0;
@@ -89,6 +97,9 @@ try {
     }
     if (running) await delay(1000);
   }
+} catch (error) {
+  Sentry.captureException(error);
+  throw error;
 } finally {
   stop();
   if (timer) clearInterval(timer);
@@ -99,4 +110,5 @@ try {
     .catch(() => {});
   connection.release();
   await payload.destroy();
+  await Sentry.flush(2000);
 }

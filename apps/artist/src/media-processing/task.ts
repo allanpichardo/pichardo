@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/nextjs';
 import {createLocalReq} from 'payload';
 import type {Payload, TaskConfig} from 'payload';
 import {mkdir, rename, rm} from 'node:fs/promises';
@@ -208,6 +209,7 @@ export async function processMedia(
       published ? 'Media processing complete' : 'Media processing superseded',
     );
   } catch (error) {
+    Sentry.captureException(error, {extra: logContext});
     payload.logger.error(
       {
         err: error,
@@ -268,7 +270,14 @@ export function mediaTask(root: string): TaskConfig<'processMedia'> {
     inputSchema: [{name: 'generationId', type: 'number', required: true}],
     retries: {attempts: 2, backoff: {type: 'exponential', delay: 30_000}},
     handler: async ({input, req}) => {
-      await processMedia(req.payload, root, input.generationId);
+      await Sentry.startSpan(
+        {
+          name: 'media.process',
+          op: 'queue.process',
+          attributes: {'media.generation_id': input.generationId},
+        },
+        () => processMedia(req.payload, root, input.generationId),
+      );
       return {output: {}};
     },
   };

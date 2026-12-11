@@ -116,6 +116,9 @@ fi
 
 set_env_var ARTIST_IMAGE "pichardo-artist:$revision" "$env_file"
 set_env_var ARTIST_WORKER_IMAGE "pichardo-artist-tools:$revision" "$env_file"
+if [[ -n "$(read_env_var SENTRY_DSN "$env_file")" || -n "$(read_env_var NEXT_PUBLIC_SENTRY_DSN "$env_file")" ]]; then
+  set_env_var SENTRY_RELEASE "$revision" "$env_file"
+fi
 
 "${compose[@]}" config --quiet
 

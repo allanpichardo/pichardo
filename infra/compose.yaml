@@ -13,6 +13,12 @@ services:
       PAYLOAD_SECRET: ${PAYLOAD_SECRET:?Set a random PAYLOAD_SECRET of at least 32 characters}
       DATABASE_URL: postgresql://${POSTGRES_USER:-payload}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-artist}
       MEDIA_DIR: /app/media
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN:-${SENTRY_DSN:-}}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
+      NEXT_PUBLIC_SENTRY_ENVIRONMENT: ${NEXT_PUBLIC_SENTRY_ENVIRONMENT:-${SENTRY_ENVIRONMENT:-production}}
+      SENTRY_RELEASE: ${SENTRY_RELEASE:-}
+      NEXT_PUBLIC_SENTRY_RELEASE: ${NEXT_PUBLIC_SENTRY_RELEASE:-${SENTRY_RELEASE:-}}
     ports:
       - '127.0.0.1:${ARTIST_PORT:-3000}:3000'
     volumes:
@@ -52,6 +58,9 @@ services:
       PAYLOAD_SECRET: ${PAYLOAD_SECRET:?Set a random PAYLOAD_SECRET of at least 32 characters}
       DATABASE_URL: postgresql://${POSTGRES_USER:-payload}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-artist}
       MEDIA_DIR: /app/media
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
+      SENTRY_RELEASE: ${SENTRY_RELEASE:-}
     volumes:
       - type: bind
         source: ${MEDIA_HOST_DIR:?Set an absolute existing MEDIA_HOST_DIR}

@@ -19,6 +19,7 @@
     "@payloadcms/next": "3.93.0",
     "@payloadcms/richtext-lexical": "3.93.0",
     "@payloadcms/ui": "3.93.0",
+    "@sentry/nextjs": "11.26.0",
     "@videojs/react": "10.4.0",
     "@videojs/vimeo-video": "10.4.0",
     "@videojs/youtube-video": "10.4.0",

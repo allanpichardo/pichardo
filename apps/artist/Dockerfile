@@ -12,8 +12,18 @@ COPY apps/professional/package.json ./apps/professional/package.json
 RUN pnpm install --frozen-lockfile
 
 FROM dependencies AS build
+ARG NEXT_PUBLIC_SENTRY_DSN=
+ARG NEXT_PUBLIC_SENTRY_ENVIRONMENT=production
+ARG NEXT_PUBLIC_SENTRY_RELEASE=
+ENV NEXT_PUBLIC_SENTRY_DSN=$NEXT_PUBLIC_SENTRY_DSN
+ENV NEXT_PUBLIC_SENTRY_ENVIRONMENT=$NEXT_PUBLIC_SENTRY_ENVIRONMENT
+ENV NEXT_PUBLIC_SENTRY_RELEASE=$NEXT_PUBLIC_SENTRY_RELEASE
 COPY . .
-RUN PAYLOAD_SECRET=build-only-placeholder-not-a-runtime-secret \
+RUN --mount=type=secret,id=sentry_auth_token \
+    if [ -s /run/secrets/sentry_auth_token ]; then \
+      export SENTRY_AUTH_TOKEN="$(cat /run/secrets/sentry_auth_token)"; \
+    fi && \
+    PAYLOAD_SECRET=build-only-placeholder-not-a-runtime-secret \
     DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build \
     MEDIA_DIR=/tmp/pichardo-build-media \
     ARTIST_URL=https://allanpichardo.com \

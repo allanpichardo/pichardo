@@ -21,7 +21,42 @@ printf '%s\n' "$configured_images" | grep -Fxq "$image" || {
   exit 1
 }
 
-docker build --file "apps/$target/Dockerfile" --target runner --tag "$image" .
+read_env_var() {
+  local key=$1 file=$2 line val
+  line=$(grep -E "^${key}=" "$file" | tail -n 1 || true)
+  val=${line#*=}
+  val=${val%$'\r'}
+  val=${val#\"}
+  val=${val%\"}
+  val=${val#\'}
+  val=${val%\'}
+  printf '%s' "$val"
+}
+
+build_args=()
+if [[ "$target" == artist ]]; then
+  sentry_dsn=$(read_env_var NEXT_PUBLIC_SENTRY_DSN "$env_file")
+  if [[ -z "$sentry_dsn" ]]; then
+    sentry_dsn=$(read_env_var SENTRY_DSN "$env_file")
+  fi
+  sentry_env=$(read_env_var SENTRY_ENVIRONMENT "$env_file")
+  sentry_env=${sentry_env:-production}
+  if [[ -n "$sentry_dsn" ]]; then
+    build_args+=(
+      --build-arg "NEXT_PUBLIC_SENTRY_DSN=$sentry_dsn"
+      --build-arg "NEXT_PUBLIC_SENTRY_ENVIRONMENT=$sentry_env"
+      --build-arg "NEXT_PUBLIC_SENTRY_RELEASE=$revision"
+    )
+  fi
+  sentry_auth_token=${SENTRY_AUTH_TOKEN:-$(read_env_var SENTRY_AUTH_TOKEN "$env_file")}
+  if [[ -n "$sentry_auth_token" ]]; then
+    export SENTRY_AUTH_TOKEN="$sentry_auth_token"
+    build_args+=(--secret id=sentry_auth_token,env=SENTRY_AUTH_TOKEN)
+  fi
+fi
+
+docker build "${build_args[@]}" --file "apps/$target/Dockerfile" --target runner --tag "$image" .
+unset SENTRY_AUTH_TOKEN sentry_auth_token
 if [[ "$target" == artist ]]; then
   tooling_image="pichardo-artist-tools:$revision"
   "${compose[@]}" config --images artist-worker | grep -Fxq "$tooling_image" || {

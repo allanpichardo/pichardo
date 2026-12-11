@@ -1,4 +1,5 @@
 import {withPayload} from '@payloadcms/next/withPayload';
+import {withSentryConfig} from '@sentry/nextjs/config';
 import type {NextConfig} from 'next';
 import path from 'node:path';
 
@@ -27,4 +28,19 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withPayload(nextConfig);
+export default withSentryConfig(withPayload(nextConfig), {
+  org: 'allan-pichardo',
+  project: 'allanpichardocom',
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  silent: !process.env.CI,
+  widenClientFileUpload: true,
+  reactComponentAnnotation: {
+    enabled: true,
+  },
+  webpack: {
+    excludeServerRoutes: ['/health'],
+    treeshake: {
+      removeDebugLogging: true,
+    },
+  },
+});
